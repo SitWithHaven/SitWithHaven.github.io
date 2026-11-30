@@ -4701,3 +4701,45 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     console.error("Service worker registration failed:", error);
   });
 }
+const CORE_NAVIGATION = [
+  {
+    id: "overview",
+    label: "Dashboard"
+  },
+  {
+    id: "properties",
+    label: "Properties"
+  },
+  {
+    id: "units",
+    label: "Units & Residents"
+  },
+  {
+    id: "tenants",
+    label: "Tenants"
+  },
+  {
+    id: "leases",
+    label: "Leases"
+  },
+  {
+    id: "rent",
+    label: "Rent & Payments"
+  },
+  {
+    id: "maintenance",
+    label: "Maintenance"
+  },
+  {
+    id: "reports",
+    label: "Reports"
+  },
+  {
+    id: "access",
+    label: "Users & Access"
+  },
+  {
+    id: "settings",
+    label: "Settings"
+  }
+];
