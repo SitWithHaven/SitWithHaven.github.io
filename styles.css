@@ -585,4 +585,40 @@ select, input, textarea { color: #34445a; }
   #reports-printable .table-wrap { overflow: visible; }
   #reports-printable table { min-width: 0; white-space: normal; }
   #reports-printable td, #reports-printable th { font-size: 8pt; }
+}/* ==========================================
+   SITWITHAVEN — CORE PROPERTY MANAGEMENT
+   ========================================== */
+
+/* Keep the application focused on property management */
+.environment-switcher {
+  display: none !important;
+}
+
+/* Clean up the sidebar navigation */
+.primary-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Make navigation items easier to read */
+.primary-nav button,
+.primary-nav a {
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
+}
+
+/* Improve the main dashboard layout */
+.workspace {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Keep the application usable on smaller screens */
+@media (max-width: 768px) {
+  .workspace {
+    padding: 16px;
+  }
 }
