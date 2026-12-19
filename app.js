@@ -782,7 +782,8 @@ function loadState() {
   });
   parsed.calendarEvents = Array.isArray(parsed.calendarEvents) ? parsed.calendarEvents : [];
   const savedProperties = Array.isArray(parsed.properties) ? parsed.properties : [];
-  const legacyPropertyNeeded = savedProperties.length === 0 && parsed.units.length > 0;
+  const legacyPropertyIds = savedProperties.length ? [] : [...new Set(parsed.units.map((unit) =>
+    String(unit.propertyId || "disiplina-village")))];
   parsed.properties = savedProperties.length
     ? savedProperties.map((property, index) => ({
       id: String(property.id || `PROPERTY-${index + 1}`),
@@ -804,16 +805,16 @@ function loadState() {
       })) : [],
       createdAt: property.createdAt || localDateString()
     }))
-    : legacyPropertyNeeded ? [{
-      id: "disiplina-village",
-      name: "Recovered legacy property",
+    : legacyPropertyIds.map((id, index) => ({
+      id,
+      name: legacyPropertyIds.length === 1 ? "Recovered legacy property" : `Recovered legacy property ${index + 1}`,
       type: "mfr",
       address: "",
       paymentMethods: [],
       groupId: "",
       profile: {},
       createdAt: localDateString()
-    }] : [];
+    }));
   parsed.modelVersion = PROPERTY_MODEL_VERSION;
   parsed.structures = Array.isArray(parsed.structures) ? parsed.structures.map((structure, index) => ({
     id: String(structure.id || `STRUCTURE-${index + 1}`),
@@ -2641,8 +2642,6 @@ function importedUnitRecords(propertyId, csvText) {
     throw new Error("CSV needs building and unitNumber columns.");
   }
   const existing = new Set(unitsForProperty(property.id).map((unit) => `${unit.building}|${unit.unitNumber.toLowerCase()}`));
-  const buildingCounts = new Map();
-  unitsForProperty(property.id).forEach((unit) => buildingCounts.set(Number(unit.building), (buildingCounts.get(Number(unit.building)) || 0) + 1));
   const additions = [];
   rows.slice(1).forEach((row, index) => {
     const line = index + 2;
@@ -2658,8 +2657,6 @@ function importedUnitRecords(propertyId, csvText) {
       throw new Error(`Check building, unitNumber, rent, and vacant status on CSV row ${line}.`);
     }
     if (existing.has(key)) throw new Error(`Building ${building}, unit ${unitNumber} already exists in ${property.name} (CSV row ${line}).`);
-    const buildingUnitCount = (buildingCounts.get(building) || 0) + 1;
-    buildingCounts.set(building, buildingUnitCount);
     existing.add(key);
     additions.push({
       id: nextUnitRecordId([...state.units, ...additions]),
