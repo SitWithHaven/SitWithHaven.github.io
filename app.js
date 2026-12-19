@@ -2552,8 +2552,9 @@ function renderUnits() {
   const visible = filtered.slice(unitPage * pageSize, (unitPage + 1) * pageSize);
 
   const totalBuildings = buildingCount(propertyUnits);
+  const propertyActive = Boolean(property && (property.profile?.status || "Active") === "Active");
   const canManageUnits = hasPermission("units", "manage");
-  return `<section class="page-heading"><div><p class="eyebrow">PROPERTY DIRECTORY · ${escapeHtml(propertyTypeName(property?.type || "mfr"))}</p><h1>Units &amp; residents</h1><p class="subheading">${escapeHtml(property?.name || "Select a property")} · ${propertyUnits.length} units across ${totalBuildings} buildings.</p></div><div class="heading-actions">${properties.length > 1 ? `<label class="portal-switcher"><span>Property</span><select id="units-property-select">${properties.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === property?.id ? "selected" : ""}>${escapeHtml(item.name)} · ${escapeHtml(propertyTypeName(item.type))}</option>`).join("")}</select></label>` : ""}<button class="button button-outline" data-action="export">Export CSV</button>${canManageBulkRent() ? `<button class="button button-outline" data-action="bulk-rent-edit">Bulk rent update</button>` : ""}${canManageUnits ? `<button class="button button-outline" data-action="new-unit" data-property-id="${escapeHtml(property?.id || "")}" ${!property ? "disabled" : ""}>＋ Add unit</button><button class="button button-outline" data-action="import-units" data-property-id="${escapeHtml(property?.id || "")}" ${!property ? "disabled" : ""}>Upload units</button>${property?.type === "mfr" || (property?.type === "building" && propertyUnits.length === 0) ? `<button class="button button-outline" data-action="add-building">＋ ${property?.type === "building" ? "Add 36 starter units" : "Add building (36 starter units)"}</button>` : ""}` : ""}<button class="button button-primary" data-action="tenant-form">＋ Add tenant</button></div></section>
+  return `<section class="page-heading"><div><p class="eyebrow">PROPERTY DIRECTORY · ${escapeHtml(propertyTypeName(property?.type || "mfr"))}</p><h1>Units &amp; residents</h1><p class="subheading">${escapeHtml(property?.name || "Select a property")} · ${propertyUnits.length} units across ${totalBuildings} buildings.</p></div><div class="heading-actions">${properties.length > 1 ? `<label class="portal-switcher"><span>Property</span><select id="units-property-select">${properties.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === property?.id ? "selected" : ""}>${escapeHtml(item.name)} · ${escapeHtml(propertyTypeName(item.type))}</option>`).join("")}</select></label>` : ""}<button class="button button-outline" data-action="export">Export CSV</button>${canManageBulkRent() && propertyActive ? `<button class="button button-outline" data-action="bulk-rent-edit">Bulk rent update</button>` : ""}${canManageUnits ? `<button class="button button-outline" data-action="new-unit" data-property-id="${escapeHtml(property?.id || "")}" ${!propertyActive ? "disabled" : ""}>＋ Add unit</button><button class="button button-outline" data-action="import-units" data-property-id="${escapeHtml(property?.id || "")}" ${!propertyActive ? "disabled" : ""}>Upload units</button>${propertyActive && (property?.type === "mfr" || (property?.type === "building" && propertyUnits.length === 0)) ? `<button class="button button-outline" data-action="add-building">＋ ${property?.type === "building" ? "Add 36 starter units" : "Add building (36 starter units)"}</button>` : ""}` : ""}<button class="button button-primary" data-action="tenant-form" ${!propertyActive ? "disabled" : ""}>＋ Add tenant</button></div></section>
   <section class="panel directory-panel">
     <div class="filter-row">
       <label class="search-field"><span>⌕</span><input id="unit-search" type="search" placeholder="Search resident, contact, or unit" value="${escapeHtml(search)}"></label>
@@ -2577,8 +2578,8 @@ function renderUnits() {
 
 function unitForm(propertyId) {
   const property = state.properties.find((item) => item.id === propertyId && item.type !== "hoa");
-  if (!property) {
-    showToast("Select a rental property before adding units.", true);
+  if (!property || (property.profile?.status || "Active") !== "Active") {
+    showToast("Select an active rental property before adding units. Sold or archived properties remain available for historical review.", true);
     return;
   }
   const propertyUnits = unitsForProperty(property.id);
@@ -2599,8 +2600,8 @@ function unitForm(propertyId) {
 
 function unitImportForm(propertyId) {
   const property = state.properties.find((item) => item.id === propertyId && item.type !== "hoa");
-  if (!property) {
-    showToast("Select a rental property before uploading units.", true);
+  if (!property || (property.profile?.status || "Active") !== "Active") {
+    showToast("Select an active rental property before uploading units. Sold or archived properties remain available for historical review.", true);
     return;
   }
   const template = encodeURIComponent("building,unitNumber,monthlyRent,status\n1,101,12000,Vacant");
@@ -2704,8 +2705,8 @@ function importedUnitRecords(propertyId, csvText) {
 
 function addBuilding() {
   const property = state.properties.find((item) => item.id === selectedPropertyId && ["building", "mfr"].includes(item.type));
-  if (!property) {
-    showToast("Select a Building or MFR property before adding building units.", true);
+  if (!property || (property.profile?.status || "Active") !== "Active") {
+    showToast("Select an active Building or MFR property before adding building units.", true);
     return;
   }
   const propertyUnits = unitsForProperty(property.id);
