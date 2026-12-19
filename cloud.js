@@ -20,6 +20,7 @@
     && !/^YOUR_/.test(cfg.url) && !/^YOUR_/.test(cfg.anonKey));
 
   window.havenCompanyArchiveAccess = false;
+  window.havenArchiveApiEnabled = configured;
   window.havenArchiveApi = {
     submitRequest: async () => { throw new Error("Historical record requests require a configured signed-in account and the Haven archive database migrations."); },
     listCompanyRequests: async () => { throw new Error("The company archive service is not configured."); }
@@ -99,9 +100,9 @@
       if (data?.error) throw new Error(data.error);
       return data?.data;
     },
-    captureArchive: async ({ workspaceId: targetWorkspaceId, propertyId, lifecycleStatus, lifecycleDate, reason }) => {
+    captureArchive: async ({ requestId, workspaceId: targetWorkspaceId, propertyId, lifecycleStatus, lifecycleDate, reason }) => {
       const { data, error } = await client.functions.invoke("property-archive-admin", { body: {
-        action: "capture_archive", workspace_id: targetWorkspaceId, property_id: propertyId,
+        action: "capture_archive", request_id: requestId, workspace_id: targetWorkspaceId, property_id: propertyId,
         lifecycle_status: lifecycleStatus, lifecycle_date: lifecycleDate || null, reason
       } });
       if (error) throw error;
