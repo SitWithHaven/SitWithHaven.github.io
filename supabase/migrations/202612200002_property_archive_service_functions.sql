@@ -148,7 +148,7 @@ begin
     'payments', coalesce((select jsonb_agg(item) from jsonb_array_elements(coalesce(workspace_data->'payments','[]'::jsonb)) item where item->>'unitId' = any(property_unit_ids)), '[]'::jsonb),
     'maintenance', coalesce((select jsonb_agg(item) from jsonb_array_elements(coalesce(workspace_data->'maintenance','[]'::jsonb)) item where item->>'unitId' = any(property_unit_ids)), '[]'::jsonb),
     'violations', coalesce((select jsonb_agg(item) from jsonb_array_elements(coalesce(workspace_data->'violations','[]'::jsonb)) item where item->>'unitId' = any(property_unit_ids)), '[]'::jsonb),
-    'tenantHistory', coalesce((select jsonb_agg(item) from jsonb_array_elements(coalesce(workspace_data->'tenantHistory','[]'::jsonb)) item where coalesce(item->>'propertyId', p_property_id) = p_property_id or item->>'unitId' = any(property_unit_ids)), '[]'::jsonb)
+    'tenantHistory', coalesce((select jsonb_agg(item) from jsonb_array_elements(coalesce(workspace_data->'tenantHistory','[]'::jsonb)) item where item->>'propertyId' = p_property_id or item->>'unitId' = any(property_unit_ids)), '[]'::jsonb)
   );
 
   insert into private.property_financial_archive
