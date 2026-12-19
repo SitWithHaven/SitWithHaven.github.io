@@ -31,5 +31,11 @@ jobs:
         run: node --check app.js
       - name: Check cloud integration syntax
         run: node --check cloud.js
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Supabase archive Edge Function
+        run: deno check supabase/functions/property-archive-admin/index.ts
       - name: Run regression checks
         run: node --test tests/*.test.mjs
