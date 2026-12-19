@@ -571,6 +571,7 @@ function recordModule(formId) {
   return {
     "property-form": "properties",
     "property-details-form": "properties",
+    "property-archive-request-form": "properties",
     "unit-form": "units",
     "unit-import-form": "units",
     "property-group-form": "settings",
@@ -1340,16 +1341,16 @@ function renderPropertyPortfolio() {
       const occupiedUnits = propertyMetrics.occupied;
       const totalUnits = propertyMetrics.units.length;
       const propertyRevenue = propertyMetrics.charges.reduce((sum, charge) => sum + charge.amount, 0);
-      return `<tr><td><strong>${escapeHtml(property.name)}</strong><small>${escapeHtml(property.profile?.propertyCode || property.id)}</small></td><td>${escapeHtml(propertyTypeName(property.type))}</td><td>${escapeHtml(property.address || "Not recorded")}</td><td>${escapeHtml(hasPermission("finance", "view") ? property.profile?.ownerName || "Not recorded" : "Restricted")}</td><td>${tracked ? totalUnits : "Not linked"}</td><td>${tracked ? `${totalUnits ? Math.round(occupiedUnits / totalUnits * 100) : 0}%` : "Not linked"}</td><td>${tracked ? money(propertyRevenue) : "Not linked"}</td><td><span class="badge ${property.profile?.status === "Inactive" ? "badge-gray" : "badge-green"}">${escapeHtml(property.profile?.status || "Active")}</span></td><td><button class="table-action" data-action="view-property" data-property-id="${escapeHtml(property.id)}">Open</button>${hasPermission("properties", "edit") ? `<button class="table-action" data-action="edit-property-details" data-property-id="${escapeHtml(property.id)}">Edit</button><button class="table-action" data-action="archive-property" data-property-id="${escapeHtml(property.id)}">${["Archived","Inactive"].includes(property.profile?.status) ? "Restore" : "Archive"}</button>` : ""}</td></tr>`;
+      return `<tr><td><strong>${escapeHtml(property.name)}</strong><small>${escapeHtml(property.profile?.propertyCode || property.id)}</small></td><td>${escapeHtml(propertyTypeName(property.type))}</td><td>${escapeHtml(property.address || "Not recorded")}</td><td>${escapeHtml(hasPermission("finance", "view") ? property.profile?.ownerName || "Not recorded" : "Restricted")}</td><td>${tracked ? totalUnits : "Not linked"}</td><td>${tracked ? `${totalUnits ? Math.round(occupiedUnits / totalUnits * 100) : 0}%` : "Not linked"}</td><td>${tracked ? money(propertyRevenue) : "Not linked"}</td><td><span class="badge ${property.profile?.status === "Inactive" ? "badge-gray" : "badge-green"}">${escapeHtml(property.profile?.status || "Active")}</span></td><td><button class="table-action" data-action="view-property" data-property-id="${escapeHtml(property.id)}">Open</button><button class="table-action" data-action="request-property-history" data-property-id="${escapeHtml(property.id)}">Request history</button>${hasPermission("properties", "edit") ? `<button class="table-action" data-action="edit-property-details" data-property-id="${escapeHtml(property.id)}">Edit</button><button class="table-action" data-action="archive-property" data-property-id="${escapeHtml(property.id)}">${["Archived","Inactive"].includes(property.profile?.status) ? "Restore" : "Archive"}</button>` : ""}</td></tr>`;
     }).join("")}</tbody></table></div>`
     : `<div class="property-card-grid">${filtered.map((property) => {
       const propertyMetrics = propertyUnitMetrics(property.id);
       const tracked = propertyMetrics.units.length > 0;
       const propertyRevenue = propertyMetrics.charges.reduce((sum, charge) => sum + charge.amount, 0);
       const propertyOpenWork = propertyMetrics.maintenance.filter((item) => item.status !== "Complete").length;
-      return `<article class="panel property-portfolio-card"><div class="property-card-top"><span class="property-type-badge">${escapeHtml(propertyTypeName(property.type))}</span><span class="badge ${property.profile?.status === "Inactive" ? "badge-gray" : "badge-green"}">${escapeHtml(property.profile?.status || "Active")}</span></div><h2>${escapeHtml(property.name)}</h2><p>${escapeHtml(property.address || "Address not recorded")}</p><dl class="profile-details"><div><dt>Owner</dt><dd>${escapeHtml(hasPermission("finance", "view") ? property.profile?.ownerName || "Not recorded" : "Restricted")}</dd></div><div><dt>Units / occupancy</dt><dd>${tracked ? `${propertyMetrics.units.length} / ${Math.round(propertyMetrics.occupied / propertyMetrics.units.length * 100)}%` : "No units yet"}</dd></div><div><dt>Revenue</dt><dd>${tracked ? money(propertyRevenue) : "Not tracked"}</dd></div><div><dt>Open work orders</dt><dd>${tracked ? propertyOpenWork : "Not tracked"}</dd></div></dl><div class="heading-actions"><button class="button button-primary button-small" data-action="view-property" data-property-id="${escapeHtml(property.id)}">Open property</button>${hasPermission("properties", "edit") ? `<button class="button button-outline button-small" data-action="edit-property-details" data-property-id="${escapeHtml(property.id)}">Edit</button><button class="button button-outline button-small" data-action="archive-property" data-property-id="${escapeHtml(property.id)}">${["Archived","Inactive"].includes(property.profile?.status) ? "Restore" : "Archive"}</button>` : ""}</div></article>`;
+      return `<article class="panel property-portfolio-card"><div class="property-card-top"><span class="property-type-badge">${escapeHtml(propertyTypeName(property.type))}</span><span class="badge ${property.profile?.status === "Inactive" ? "badge-gray" : "badge-green"}">${escapeHtml(property.profile?.status || "Active")}</span></div><h2>${escapeHtml(property.name)}</h2><p>${escapeHtml(property.address || "Address not recorded")}</p><dl class="profile-details"><div><dt>Owner</dt><dd>${escapeHtml(hasPermission("finance", "view") ? property.profile?.ownerName || "Not recorded" : "Restricted")}</dd></div><div><dt>Units / occupancy</dt><dd>${tracked ? `${propertyMetrics.units.length} / ${Math.round(propertyMetrics.occupied / propertyMetrics.units.length * 100)}%` : "No units yet"}</dd></div><div><dt>Revenue</dt><dd>${tracked ? money(propertyRevenue) : "Not tracked"}</dd></div><div><dt>Open work orders</dt><dd>${tracked ? propertyOpenWork : "Not tracked"}</dd></div></dl><div class="heading-actions"><button class="button button-primary button-small" data-action="view-property" data-property-id="${escapeHtml(property.id)}">Open property</button><button class="button button-outline button-small" data-action="request-property-history" data-property-id="${escapeHtml(property.id)}">Request history</button>${hasPermission("properties", "edit") ? `<button class="button button-outline button-small" data-action="edit-property-details" data-property-id="${escapeHtml(property.id)}">Edit</button><button class="button button-outline button-small" data-action="archive-property" data-property-id="${escapeHtml(property.id)}">${["Archived","Inactive"].includes(property.profile?.status) ? "Restore" : "Archive"}</button>` : ""}</div></article>`;
     }).join("") || `<div class="empty-state">No properties match the selected filters.</div>`}</div>`;
-  return `<section class="page-heading"><div><p class="eyebrow">PROPERTY MANAGEMENT · PORTFOLIO</p><h1>Properties</h1><p class="subheading">Portfolio-wide performance for rental and commercial properties. HOA records are managed in the separate Association Management environment.</p></div><div class="heading-actions">${canManageBulkRent() ? `<button class="button button-outline" data-action="bulk-rent-edit">Bulk rent update</button>` : ""}${hasPermission("properties", "export") ? `<button class="button button-outline" data-action="export-property-portfolio">Export data</button>` : ""}${canCreate ? `<button class="button button-outline" data-action="import-property" disabled title="Import is not connected">Import property</button><button class="button button-primary" data-action="new-property">＋ Manually add property</button>` : ""}</div></section>
+  return `<section class="page-heading"><div><p class="eyebrow">PROPERTY MANAGEMENT · PORTFOLIO</p><h1>Properties</h1><p class="subheading">Portfolio-wide performance for rental and commercial properties. HOA records are managed in the separate Association Management environment.</p></div><div class="heading-actions">${canManageBulkRent() ? `<button class="button button-outline" data-action="bulk-rent-edit">Bulk rent update</button>` : ""}${hasPermission("properties", "export") ? `<button class="button button-outline" data-action="export-property-portfolio">Export data</button>` : ""}${window.havenCompanyArchiveAccess ? `<button class="button button-outline" data-action="open-company-archive">Company archive requests</button>` : ""}${canCreate ? `<button class="button button-outline" data-action="import-property" disabled title="Import is not connected">Import property</button><button class="button button-primary" data-action="new-property">＋ Manually add property</button>` : ""}</div></section>
   <section class="metrics-grid">${card("Properties", String(activeProperties.length), `${properties.length - activeProperties.length} sold / archived / inactive`, "P")}${card("Units", unitCount ? String(unitCount) : "Not tracked", "Only linked operating records", "U")}${card("Occupancy", unitCount ? `${Math.round(occupied / unitCount * 100)}%` : "Not tracked", "From linked unit records", "↗", "metric-green")}${card("Revenue", unitCount ? money(revenue) : "Not tracked", "Current ledger records only", "₱", "metric-blue")}${card("Open work orders", unitCount ? String(openWorkOrders) : "Not tracked", "From linked maintenance records", "M", "metric-amber")}${card("Vacancies", unitCount ? String(unitCount - occupied) : "Not tracked", "From linked unit records", "○")}</section>
   <section class="panel directory-panel"><div class="filter-row"><label class="search-field"><span>⌕</span><input id="property-search" type="search" placeholder="Search property, owner, or address" value="${escapeHtml(search)}"></label><select id="portfolio-type" aria-label="Filter by property type"><option value="all">All property types</option>${PROPERTY_TYPES.filter(([id]) => id !== "hoa").map(([id, label]) => `<option value="${id}" ${typeFilter === id ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select><select id="portfolio-owner" aria-label="Filter by owner"><option value="all">All owners</option>${ownerNames.map((name) => `<option ${ownerFilter === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select><select id="portfolio-region" aria-label="Filter by region"><option value="all">All regions</option>${regions.map((name) => `<option ${regionFilter === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select><select id="portfolio-status" aria-label="Filter by property status"><option value="all">All statuses</option><option ${statusFilter === "Active" ? "selected" : ""}>Active</option><option ${statusFilter === "Sold" ? "selected" : ""}>Sold</option><option ${statusFilter === "Archived" ? "selected" : ""}>Archived</option><option ${statusFilter === "Inactive" ? "selected" : ""}>Inactive</option></select><select id="portfolio-group" aria-label="Filter by portfolio"><option value="all">All portfolios</option>${state.propertyGroups.map((group) => `<option value="${escapeHtml(group.id)}" ${groupFilter === group.id ? "selected" : ""}>${escapeHtml(group.name)}</option>`).join("")}</select><select id="portfolio-manager" aria-label="Filter by property manager"><option value="all">All managers</option>${managers.map((name) => `<option ${managerFilter === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}<option value="__unassigned">Unassigned</option></select><div class="view-toggle" role="group" aria-label="Property display"><button class="tab-button ${propertyPortfolioView === "grid" ? "tab-active" : ""}" data-action="property-view" data-view="grid">Grid</button><button class="tab-button ${propertyPortfolioView === "table" ? "tab-active" : ""}" data-action="property-view" data-view="table">Table</button><button class="tab-button" disabled title="Map integration is not configured">Map</button></div></div>${propertyContent}<p class="table-footnote">Active portfolio metrics exclude Sold, Archived, and Inactive properties. Their linked records remain in this workspace for historical review; do not treat this browser prototype as a secure company archive. Map view requires a geocoding/maps provider.</p></section>`;
 }
@@ -1793,6 +1794,23 @@ function propertyDetailsForm(propertyId) {
     ${fields}
     <p class="form-hint">Unit, resident, payment, lease, maintenance, and financial details below are sourced only when this prototype has those records. Entering text here does not create documents, integrations, owner accounts, or accounting transactions.</p>
     <div class="modal-actions"><button type="button" class="button button-outline" data-action="close-modal">Cancel</button><button type="submit" class="button button-primary">Save property profile</button></div>
+  </form>`);
+}
+
+function propertyArchiveRequestForm(propertyId) {
+  const property = state.properties.find((item) => item.id === propertyId);
+  if (!property) { showToast("The selected property could not be found.", true); return; }
+  openModal(`<form id="property-archive-request-form" class="modal-card" data-permission-module="properties" data-permission="view">
+    <div class="modal-header"><div><p class="eyebrow">HISTORICAL RECORDS REQUEST</p><h2>Request property financial history</h2><p class="form-hint">${escapeHtml(property.name)}</p></div><button type="button" class="icon-button" data-action="close-modal" aria-label="Close">×</button></div>
+    <input type="hidden" name="propertyId" value="${escapeHtml(property.id)}">
+    <div class="form-grid">
+      <label class="form-field">Records requested<select name="recordTypes" multiple size="5"><option value="financial_summary" selected>Financial summary</option><option value="charges">Charges / invoices</option><option value="payments">Payments / receipts</option><option value="expenses">Expenses / adjustments</option><option value="leases">Lease / occupancy history</option><option value="audit">Relevant audit history</option></select></label>
+      <label class="form-field">Preferred delivery<select name="preferredDelivery"><option value="secure_portal">Secure portal (preferred)</option><option value="verified_email">Verified email</option><option value="other">Other / coordinate with company</option></select></label>
+      <label class="form-field">Period from<input name="dateFrom" type="date"></label><label class="form-field">Period to<input name="dateTo" type="date"></label>
+      <label class="form-field full-width">Reason for request<textarea name="purpose" rows="4" maxlength="1000" required placeholder="Explain why you need these historical records."></textarea></label>
+    </div>
+    <p class="form-hint">Submitting a request does not grant access to the internal archive. Authorized company personnel will verify and review your request before any records are released.</p>
+    <div class="modal-actions"><button type="button" class="button button-outline" data-action="close-modal">Cancel</button><button type="submit" class="button button-primary">Submit request</button></div>
   </form>`);
 }
 
@@ -3335,6 +3353,7 @@ document.addEventListener("click", (event) => {
     "import-units": "units:manage",
     "view-property": "properties:view",
     "archive-property": "properties:edit",
+    "request-property-history": "properties:view",
     "export-property-portfolio": "properties:export",
     "new-property-group": "settings:manage",
     "edit-property-group": "settings:manage",
@@ -3409,6 +3428,54 @@ document.addEventListener("click", (event) => {
   if (action === "view-property") {
     selectedPropertyId = actionButton.dataset.propertyId;
     setPage("property-detail");
+    return;
+  }
+  if (action === "request-property-history") {
+    propertyArchiveRequestForm(actionButton.dataset.propertyId);
+    return;
+  }
+  if (action === "open-company-archive") {
+    window.havenArchiveApi.listCompanyRequests().then((requests) => {
+      const rows = requests.map((request) => `<tr><td>${escapeHtml(request.property_name)}</td><td>${escapeHtml(request.requester_email)}</td><td>${escapeHtml(request.status)}</td><td>${escapeHtml(request.purpose)}</td><td><button class="table-action" data-action="company-archive-decision" data-request-id="${escapeHtml(request.id)}" data-status="approved">Approve</button><button class="table-action" data-action="company-archive-decision" data-request-id="${escapeHtml(request.id)}" data-status="denied">Deny</button><button class="table-action" data-action="company-archive-capture" data-workspace-id="${escapeHtml(request.workspace_id)}" data-property-id="${escapeHtml(request.property_id)}">Capture archive</button>${request.archive_id ? `<button class="table-action" data-action="company-archive-read" data-archive-id="${escapeHtml(request.archive_id)}">View archive</button><button class="table-action" data-action="company-archive-fulfill" data-request-id="${escapeHtml(request.id)}" data-archive-id="${escapeHtml(request.archive_id)}">Mark fulfilled</button>` : ""}</td></tr>`).join("");
+      openModal(`<div class="modal-card"><div class="modal-header"><div><p class="eyebrow">INTERNAL · COMPANY PERSONNEL ONLY</p><h2>Property archive requests</h2><p class="form-hint">Server-verified company staff access. Decisions and archive reads are audited.</p></div><button type="button" class="icon-button" data-action="close-modal" aria-label="Close">×</button></div><div class="table-wrap"><table><thead><tr><th>Property</th><th>Requester</th><th>Status</th><th>Purpose</th><th>Actions</th></tr></thead><tbody>${rows || `<tr><td colspan="5">No archive requests found.</td></tr>`}</tbody></table></div><div class="modal-actions"><button class="button button-outline" data-action="close-modal">Close</button></div></div>`);
+    }).catch((error) => showToast(error.message || "Could not load company archive requests.", true));
+    return;
+  }
+  if (action === "company-archive-decision") {
+    const reason = window.prompt("Enter the company review reason for this decision:");
+    if (reason === null || !reason.trim()) return;
+    window.havenArchiveApi.decideRequest(actionButton.dataset.requestId, actionButton.dataset.status, reason)
+      .then(() => { showToast("Archive request decision recorded."); closeModal(); render(); })
+      .catch((error) => showToast(error.message || "Decision could not be saved.", true));
+    return;
+  }
+  if (action === "company-archive-capture") {
+    const status = window.prompt("Archive lifecycle: enter sold, archived, or retired.", "sold");
+    if (!["sold", "archived", "retired"].includes(String(status || "").trim().toLowerCase())) { if (status !== null) showToast("Enter sold, archived, or retired.", true); return; }
+    const reason = window.prompt("Enter the reason for capturing this property's financial archive:");
+    if (reason === null || !reason.trim()) return;
+    const lifecycleDate = window.prompt("Lifecycle date (YYYY-MM-DD), or leave blank:", localDateString()) || "";
+    window.havenArchiveApi.captureArchive({ workspaceId: actionButton.dataset.workspaceId, propertyId: actionButton.dataset.propertyId, lifecycleStatus: status.trim().toLowerCase(), lifecycleDate, reason })
+      .then((archiveId) => { showToast(`Internal financial archive captured: ${archiveId}`); closeModal(); })
+      .catch((error) => showToast(error.message || "Archive snapshot could not be captured.", true));
+    return;
+  }
+  if (action === "company-archive-read") {
+    const reason = window.prompt("Why are you accessing this archived financial record?");
+    if (reason === null || !reason.trim()) return;
+    window.havenArchiveApi.readArchive(actionButton.dataset.archiveId, reason).then((snapshot) => {
+      openModal(`<div class="modal-card"><div class="modal-header"><div><p class="eyebrow">INTERNAL · AUDITED ACCESS</p><h2>Archived property financial snapshot</h2></div><button type="button" class="icon-button" data-action="close-modal" aria-label="Close">×</button></div><pre class="archive-json-preview">${escapeHtml(JSON.stringify(snapshot, null, 2))}</pre><div class="modal-actions"><button class="button button-outline" data-action="close-modal">Close</button></div></div>`);
+    }).catch((error) => showToast(error.message || "Archive could not be retrieved.", true));
+    return;
+  }
+  if (action === "company-archive-fulfill") {
+    const reason = window.prompt("Describe how the approved records were securely released to the requester:");
+    if (reason === null || !reason.trim()) return;
+    const types = String(window.prompt("List record types released (comma-separated):", "financial_summary, charges, payments") || "").split(",").map((item) => item.trim()).filter(Boolean);
+    if (!types.length) return;
+    window.havenArchiveApi.fulfillRequest(actionButton.dataset.requestId, actionButton.dataset.archiveId, types, reason)
+      .then(() => { showToast("Request marked fulfilled and release audit recorded."); closeModal(); render(); })
+      .catch((error) => showToast(error.message || "Release record could not be saved.", true));
     return;
   }
   if (action === "archive-unit") {
@@ -3773,6 +3840,25 @@ document.addEventListener("submit", (event) => {
     }]));
     persist({ ...state, generalSettings }, "Updated general system settings");
     showToast("General settings saved in this browser. External services remain unconnected.");
+    return;
+  }
+
+  if (form.id === "property-archive-request-form") {
+    const propertyId = String(data.get("propertyId") || "");
+    const property = state.properties.find((item) => item.id === propertyId);
+    const purpose = String(data.get("purpose") || "").trim();
+    const dateFrom = String(data.get("dateFrom") || "");
+    const dateTo = String(data.get("dateTo") || "");
+    if (!property || !purpose || (dateFrom && dateTo && dateFrom > dateTo)) { showToast("Select a property, explain the request, and check the requested date range.", true); return; }
+    const request = {
+      propertyId, propertyName: property.name, recordTypes: data.getAll("recordTypes").map(String),
+      dateFrom: dateFrom || null, dateTo: dateTo || null, purpose,
+      preferredDelivery: String(data.get("preferredDelivery") || "secure_portal")
+    };
+    if (!window.havenArchiveApi?.submitRequest) { showToast("The secure archive request service is not configured.", true); return; }
+    window.havenArchiveApi.submitRequest(request).then((saved) => {
+      closeModal(); showToast(`Historical-record request submitted. Reference: ${saved.id}`);
+    }).catch((error) => showToast(error.message || "The request could not be submitted.", true));
     return;
   }
 
@@ -4845,3 +4931,5 @@ const CORE_NAVIGATION = [
     label: "Settings"
   }
 ];
+
+window.addEventListener("haven-archive-access", () => render());
