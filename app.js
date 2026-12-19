@@ -1325,7 +1325,8 @@ function renderPropertyPortfolio() {
       && (groupFilter === "all" || groups.some((group) => group.id === groupFilter))
       && (managerFilter === "all" || (managerFilter === "__unassigned" ? !property.profile?.propertyManager : property.profile?.propertyManager === managerFilter));
   });
-  const portfolioUnits = properties.flatMap((property) => unitsForProperty(property.id));
+  const activeProperties = properties.filter((property) => (property.profile?.status || "Active") === "Active");
+  const portfolioUnits = activeProperties.flatMap((property) => unitsForProperty(property.id));
   const portfolioUnitIds = new Set(portfolioUnits.map((unit) => unit.id));
   const occupied = portfolioUnits.filter((unit) => unit.status === "Occupied").length;
   const unitCount = portfolioUnits.length;
@@ -1339,18 +1340,18 @@ function renderPropertyPortfolio() {
       const occupiedUnits = propertyMetrics.occupied;
       const totalUnits = propertyMetrics.units.length;
       const propertyRevenue = propertyMetrics.charges.reduce((sum, charge) => sum + charge.amount, 0);
-      return `<tr><td><strong>${escapeHtml(property.name)}</strong><small>${escapeHtml(property.profile?.propertyCode || property.id)}</small></td><td>${escapeHtml(propertyTypeName(property.type))}</td><td>${escapeHtml(property.address || "Not recorded")}</td><td>${escapeHtml(hasPermission("finance", "view") ? property.profile?.ownerName || "Not recorded" : "Restricted")}</td><td>${tracked ? totalUnits : "Not linked"}</td><td>${tracked ? `${totalUnits ? Math.round(occupiedUnits / totalUnits * 100) : 0}%` : "Not linked"}</td><td>${tracked ? money(propertyRevenue) : "Not linked"}</td><td><span class="badge ${property.profile?.status === "Inactive" ? "badge-gray" : "badge-green"}">${escapeHtml(property.profile?.status || "Active")}</span></td><td><button class="table-action" data-action="view-property" data-property-id="${escapeHtml(property.id)}">Open</button>${hasPermission("properties", "edit") ? `<button class="table-action" data-action="edit-property-details" data-property-id="${escapeHtml(property.id)}">Edit</button><button class="table-action" data-action="archive-property" data-property-id="${escapeHtml(property.id)}">${property.profile?.status === "Inactive" ? "Restore" : "Archive"}</button>` : ""}</td></tr>`;
+      return `<tr><td><strong>${escapeHtml(property.name)}</strong><small>${escapeHtml(property.profile?.propertyCode || property.id)}</small></td><td>${escapeHtml(propertyTypeName(property.type))}</td><td>${escapeHtml(property.address || "Not recorded")}</td><td>${escapeHtml(hasPermission("finance", "view") ? property.profile?.ownerName || "Not recorded" : "Restricted")}</td><td>${tracked ? totalUnits : "Not linked"}</td><td>${tracked ? `${totalUnits ? Math.round(occupiedUnits / totalUnits * 100) : 0}%` : "Not linked"}</td><td>${tracked ? money(propertyRevenue) : "Not linked"}</td><td><span class="badge ${property.profile?.status === "Inactive" ? "badge-gray" : "badge-green"}">${escapeHtml(property.profile?.status || "Active")}</span></td><td><button class="table-action" data-action="view-property" data-property-id="${escapeHtml(property.id)}">Open</button>${hasPermission("properties", "edit") ? `<button class="table-action" data-action="edit-property-details" data-property-id="${escapeHtml(property.id)}">Edit</button><button class="table-action" data-action="archive-property" data-property-id="${escapeHtml(property.id)}">${["Archived","Inactive"].includes(property.profile?.status) ? "Restore" : "Archive"}</button>` : ""}</td></tr>`;
     }).join("")}</tbody></table></div>`
     : `<div class="property-card-grid">${filtered.map((property) => {
       const propertyMetrics = propertyUnitMetrics(property.id);
       const tracked = propertyMetrics.units.length > 0;
       const propertyRevenue = propertyMetrics.charges.reduce((sum, charge) => sum + charge.amount, 0);
       const propertyOpenWork = propertyMetrics.maintenance.filter((item) => item.status !== "Complete").length;
-      return `<article class="panel property-portfolio-card"><div class="property-card-top"><span class="property-type-badge">${escapeHtml(propertyTypeName(property.type))}</span><span class="badge ${property.profile?.status === "Inactive" ? "badge-gray" : "badge-green"}">${escapeHtml(property.profile?.status || "Active")}</span></div><h2>${escapeHtml(property.name)}</h2><p>${escapeHtml(property.address || "Address not recorded")}</p><dl class="profile-details"><div><dt>Owner</dt><dd>${escapeHtml(hasPermission("finance", "view") ? property.profile?.ownerName || "Not recorded" : "Restricted")}</dd></div><div><dt>Units / occupancy</dt><dd>${tracked ? `${propertyMetrics.units.length} / ${Math.round(propertyMetrics.occupied / propertyMetrics.units.length * 100)}%` : "No units yet"}</dd></div><div><dt>Revenue</dt><dd>${tracked ? money(propertyRevenue) : "Not tracked"}</dd></div><div><dt>Open work orders</dt><dd>${tracked ? propertyOpenWork : "Not tracked"}</dd></div></dl><div class="heading-actions"><button class="button button-primary button-small" data-action="view-property" data-property-id="${escapeHtml(property.id)}">Open property</button>${hasPermission("properties", "edit") ? `<button class="button button-outline button-small" data-action="edit-property-details" data-property-id="${escapeHtml(property.id)}">Edit</button><button class="button button-outline button-small" data-action="archive-property" data-property-id="${escapeHtml(property.id)}">${property.profile?.status === "Inactive" ? "Restore" : "Archive"}</button>` : ""}</div></article>`;
+      return `<article class="panel property-portfolio-card"><div class="property-card-top"><span class="property-type-badge">${escapeHtml(propertyTypeName(property.type))}</span><span class="badge ${property.profile?.status === "Inactive" ? "badge-gray" : "badge-green"}">${escapeHtml(property.profile?.status || "Active")}</span></div><h2>${escapeHtml(property.name)}</h2><p>${escapeHtml(property.address || "Address not recorded")}</p><dl class="profile-details"><div><dt>Owner</dt><dd>${escapeHtml(hasPermission("finance", "view") ? property.profile?.ownerName || "Not recorded" : "Restricted")}</dd></div><div><dt>Units / occupancy</dt><dd>${tracked ? `${propertyMetrics.units.length} / ${Math.round(propertyMetrics.occupied / propertyMetrics.units.length * 100)}%` : "No units yet"}</dd></div><div><dt>Revenue</dt><dd>${tracked ? money(propertyRevenue) : "Not tracked"}</dd></div><div><dt>Open work orders</dt><dd>${tracked ? propertyOpenWork : "Not tracked"}</dd></div></dl><div class="heading-actions"><button class="button button-primary button-small" data-action="view-property" data-property-id="${escapeHtml(property.id)}">Open property</button>${hasPermission("properties", "edit") ? `<button class="button button-outline button-small" data-action="edit-property-details" data-property-id="${escapeHtml(property.id)}">Edit</button><button class="button button-outline button-small" data-action="archive-property" data-property-id="${escapeHtml(property.id)}">${["Archived","Inactive"].includes(property.profile?.status) ? "Restore" : "Archive"}</button>` : ""}</div></article>`;
     }).join("") || `<div class="empty-state">No properties match the selected filters.</div>`}</div>`;
   return `<section class="page-heading"><div><p class="eyebrow">PROPERTY MANAGEMENT · PORTFOLIO</p><h1>Properties</h1><p class="subheading">Portfolio-wide performance for rental and commercial properties. HOA records are managed in the separate Association Management environment.</p></div><div class="heading-actions">${canManageBulkRent() ? `<button class="button button-outline" data-action="bulk-rent-edit">Bulk rent update</button>` : ""}${hasPermission("properties", "export") ? `<button class="button button-outline" data-action="export-property-portfolio">Export data</button>` : ""}${canCreate ? `<button class="button button-outline" data-action="import-property" disabled title="Import is not connected">Import property</button><button class="button button-primary" data-action="new-property">＋ Manually add property</button>` : ""}</div></section>
-  <section class="metrics-grid">${card("Properties", String(properties.length), "Rental and commercial profiles", "P")}${card("Units", unitCount ? String(unitCount) : "Not tracked", "Only linked operating records", "U")}${card("Occupancy", unitCount ? `${Math.round(occupied / unitCount * 100)}%` : "Not tracked", "From linked unit records", "↗", "metric-green")}${card("Revenue", unitCount ? money(revenue) : "Not tracked", "Current ledger records only", "₱", "metric-blue")}${card("Open work orders", unitCount ? String(openWorkOrders) : "Not tracked", "From linked maintenance records", "M", "metric-amber")}${card("Vacancies", unitCount ? String(unitCount - occupied) : "Not tracked", "From linked unit records", "○")}</section>
-  <section class="panel directory-panel"><div class="filter-row"><label class="search-field"><span>⌕</span><input id="property-search" type="search" placeholder="Search property, owner, or address" value="${escapeHtml(search)}"></label><select id="portfolio-type" aria-label="Filter by property type"><option value="all">All property types</option>${PROPERTY_TYPES.filter(([id]) => id !== "hoa").map(([id, label]) => `<option value="${id}" ${typeFilter === id ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select><select id="portfolio-owner" aria-label="Filter by owner"><option value="all">All owners</option>${ownerNames.map((name) => `<option ${ownerFilter === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select><select id="portfolio-region" aria-label="Filter by region"><option value="all">All regions</option>${regions.map((name) => `<option ${regionFilter === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select><select id="portfolio-status" aria-label="Filter by property status"><option value="all">All statuses</option><option ${statusFilter === "Active" ? "selected" : ""}>Active</option><option ${statusFilter === "Inactive" ? "selected" : ""}>Inactive</option></select><select id="portfolio-group" aria-label="Filter by portfolio"><option value="all">All portfolios</option>${state.propertyGroups.map((group) => `<option value="${escapeHtml(group.id)}" ${groupFilter === group.id ? "selected" : ""}>${escapeHtml(group.name)}</option>`).join("")}</select><select id="portfolio-manager" aria-label="Filter by property manager"><option value="all">All managers</option>${managers.map((name) => `<option ${managerFilter === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}<option value="__unassigned">Unassigned</option></select><div class="view-toggle" role="group" aria-label="Property display"><button class="tab-button ${propertyPortfolioView === "grid" ? "tab-active" : ""}" data-action="property-view" data-view="grid">Grid</button><button class="tab-button ${propertyPortfolioView === "table" ? "tab-active" : ""}" data-action="property-view" data-view="table">Table</button><button class="tab-button" disabled title="Map integration is not configured">Map</button></div></div>${propertyContent}<p class="table-footnote">Unit counts, occupancy, rent, and work orders are calculated from each property's own linked unit records. Map view requires a geocoding/maps provider.</p></section>`;
+  <section class="metrics-grid">${card("Properties", String(activeProperties.length), `${properties.length - activeProperties.length} sold / archived / inactive`, "P")}${card("Units", unitCount ? String(unitCount) : "Not tracked", "Only linked operating records", "U")}${card("Occupancy", unitCount ? `${Math.round(occupied / unitCount * 100)}%` : "Not tracked", "From linked unit records", "↗", "metric-green")}${card("Revenue", unitCount ? money(revenue) : "Not tracked", "Current ledger records only", "₱", "metric-blue")}${card("Open work orders", unitCount ? String(openWorkOrders) : "Not tracked", "From linked maintenance records", "M", "metric-amber")}${card("Vacancies", unitCount ? String(unitCount - occupied) : "Not tracked", "From linked unit records", "○")}</section>
+  <section class="panel directory-panel"><div class="filter-row"><label class="search-field"><span>⌕</span><input id="property-search" type="search" placeholder="Search property, owner, or address" value="${escapeHtml(search)}"></label><select id="portfolio-type" aria-label="Filter by property type"><option value="all">All property types</option>${PROPERTY_TYPES.filter(([id]) => id !== "hoa").map(([id, label]) => `<option value="${id}" ${typeFilter === id ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select><select id="portfolio-owner" aria-label="Filter by owner"><option value="all">All owners</option>${ownerNames.map((name) => `<option ${ownerFilter === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select><select id="portfolio-region" aria-label="Filter by region"><option value="all">All regions</option>${regions.map((name) => `<option ${regionFilter === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select><select id="portfolio-status" aria-label="Filter by property status"><option value="all">All statuses</option><option ${statusFilter === "Active" ? "selected" : ""}>Active</option><option ${statusFilter === "Sold" ? "selected" : ""}>Sold</option><option ${statusFilter === "Archived" ? "selected" : ""}>Archived</option><option ${statusFilter === "Inactive" ? "selected" : ""}>Inactive</option></select><select id="portfolio-group" aria-label="Filter by portfolio"><option value="all">All portfolios</option>${state.propertyGroups.map((group) => `<option value="${escapeHtml(group.id)}" ${groupFilter === group.id ? "selected" : ""}>${escapeHtml(group.name)}</option>`).join("")}</select><select id="portfolio-manager" aria-label="Filter by property manager"><option value="all">All managers</option>${managers.map((name) => `<option ${managerFilter === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}<option value="__unassigned">Unassigned</option></select><div class="view-toggle" role="group" aria-label="Property display"><button class="tab-button ${propertyPortfolioView === "grid" ? "tab-active" : ""}" data-action="property-view" data-view="grid">Grid</button><button class="tab-button ${propertyPortfolioView === "table" ? "tab-active" : ""}" data-action="property-view" data-view="table">Table</button><button class="tab-button" disabled title="Map integration is not configured">Map</button></div></div>${propertyContent}<p class="table-footnote">Active portfolio metrics exclude Sold, Archived, and Inactive properties. Their linked records remain in this workspace for historical review; do not treat this browser prototype as a secure company archive. Map view requires a geocoding/maps provider.</p></section>`;
 }
 
 function renderTenants() {
@@ -1782,7 +1783,9 @@ function propertyDetailsForm(propertyId) {
     <input type="hidden" name="propertyId" value="${escapeHtml(property.id)}">
     <div class="form-grid">
       <label class="form-field">Property ID<input value="${escapeHtml(property.id)}" disabled></label>
-      <label class="form-field">Property status<select name="propertyStatus"><option ${property.profile?.status === "Inactive" ? "" : "selected"}>Active</option><option ${property.profile?.status === "Inactive" ? "selected" : ""}>Inactive</option></select></label>
+      <label class="form-field">Property lifecycle<select name="propertyStatus">${["Active","Sold","Archived","Inactive"].map((status) => `<option value="${status}" ${(property.profile?.status || "Active") === status ? "selected" : ""}>${status === "Inactive" ? "Inactive (legacy)" : status}</option>`).join("")}</select></label>
+      <label class="form-field">Sale / retirement date<input name="lifecycleDate" type="date" value="${escapeHtml(property.profile?.soldAt || property.profile?.retiredAt || "")}"></label>
+      <label class="form-field full-width">Sale / archive reason<input name="lifecycleReason" maxlength="240" value="${escapeHtml(property.profile?.lifecycleReason || property.profile?.archiveReason || "")}" placeholder="e.g. sold to new owner, removed from portfolio"></label>
       <label class="form-field">Property type<select name="propertyType">${propertyTypes.map(([id, label]) => `<option value="${id}" ${property.type === id ? "selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select></label>
       <label class="form-field">Property name<input name="propertyName" value="${escapeHtml(property.name)}" maxlength="120" required></label>
       <label class="form-field full-width">Full address<input name="propertyAddress" value="${escapeHtml(property.address)}" maxlength="240"></label>
@@ -3449,12 +3452,29 @@ document.addEventListener("click", (event) => {
       showToast("That property could not be found.", true);
       return;
     }
-    const status = property.profile?.status === "Inactive" ? "Active" : "Inactive";
+    const currentStatus = property.profile?.status || "Active";
+    if (currentStatus === "Sold") {
+      showToast("Sold properties stay in the historical portfolio. Edit the property profile if its lifecycle status needs correction.", true);
+      return;
+    }
+    const restoring = currentStatus === "Archived" || currentStatus === "Inactive";
+    let lifecycleReason = property.profile?.lifecycleReason || property.profile?.archiveReason || "";
+    if (!restoring) {
+      const entered = window.prompt("Why are you archiving this property? Financial and operational history will be retained.");
+      if (entered === null) return;
+      lifecycleReason = entered.trim().slice(0, 240);
+      if (!lifecycleReason) {
+        showToast("Enter a reason before archiving this property.", true);
+        return;
+      }
+      if (!window.confirm(`Archive ${property.name}? The property will leave active portfolio totals, but its existing records will be retained.`)) return;
+    } else if (!window.confirm(`Restore ${property.name} to the active portfolio? Its historical records will remain linked.`)) return;
+    const status = restoring ? "Active" : "Archived";
     persist({
       ...state,
       properties: state.properties.map((item) => item.id === property.id
-        ? { ...item, profile: { ...item.profile, status } } : item)
-    }, `${status === "Inactive" ? "Archived" : "Restored"} property ${property.name}`);
+        ? { ...item, profile: { ...item.profile, status, lifecycleReason, archivedAt: restoring ? "" : new Date().toISOString(), retiredAt: restoring ? item.profile?.retiredAt || "" : localDateString(), restoredAt: restoring ? new Date().toISOString() : item.profile?.restoredAt || "" } } : item)
+    }, `${status === "Archived" ? "Archived" : "Restored"} property ${property.name}: ${lifecycleReason || "status change"}`);
     return;
   }
   if (action === "access-tab") {
@@ -3772,7 +3792,33 @@ document.addEventListener("submit", (event) => {
     PROPERTY_PROFILE_GROUPS.flatMap(([, , fields]) => fields).forEach(([key]) => {
       if (data.has(`profile.${key}`)) profile[key] = String(data.get(`profile.${key}`) || "").trim();
     });
-    profile.status = String(data.get("propertyStatus") || "Active");
+    const previousStatus = property.profile?.status || "Active";
+    const nextStatus = String(data.get("propertyStatus") || "Active");
+    const lifecycleDate = String(data.get("lifecycleDate") || "");
+    const lifecycleReason = String(data.get("lifecycleReason") || "").trim().slice(0, 240);
+    if (!["Active", "Sold", "Archived", "Inactive"].includes(nextStatus)) {
+      showToast("Select a valid property lifecycle status.", true);
+      return;
+    }
+    if (nextStatus !== "Active" && !lifecycleReason && !property.profile?.lifecycleReason) {
+      showToast("Enter a reason before marking this property Sold or Archived.", true);
+      return;
+    }
+    if (nextStatus === "Sold" && !lifecycleDate && !property.profile?.soldAt) {
+      showToast("Enter the sale date before marking this property Sold.", true);
+      return;
+    }
+    profile.status = nextStatus;
+    profile.lifecycleReason = lifecycleReason || property.profile?.lifecycleReason || "";
+    if (nextStatus === "Sold") profile.soldAt = lifecycleDate || property.profile?.soldAt || localDateString();
+    if (nextStatus === "Archived" || nextStatus === "Inactive") {
+      profile.archivedAt = property.profile?.archivedAt || new Date().toISOString();
+      profile.retiredAt = lifecycleDate || property.profile?.retiredAt || localDateString();
+    }
+    if (nextStatus === "Active") {
+      profile.restoredAt = new Date().toISOString();
+      profile.archivedAt = "";
+    }
     const updated = { ...property, name, type, address: String(data.get("propertyAddress") || "").trim(), profile };
     persist({ ...state, properties: state.properties.map((item) => item.id === propertyId ? updated : item) }, `Updated profile for ${name}`);
     closeModal();
