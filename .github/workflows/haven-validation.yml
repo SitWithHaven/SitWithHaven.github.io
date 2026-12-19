@@ -1,0 +1,33 @@
+name: Haven 2.0 validation
+
+on:
+  push:
+    branches:
+      - feature/haven-2-0
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app.js"
+      - "tests/**"
+      - ".github/workflows/haven-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Syntax and property model checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check application syntax
+        run: node --check app.js
+      - name: Run property model regression checks
+        run: node --test tests/property-model.test.mjs
