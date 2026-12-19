@@ -2511,6 +2511,7 @@ function renderUnits() {
   const search = (document.getElementById("unit-search")?.value || pageSearchTerms.units).trim().toLowerCase();
   const buildingFilter = document.getElementById("building-filter")?.value || "all";
   const occupancyFilter = document.getElementById("occupancy-filter")?.value || "all";
+  const archiveFilter = document.getElementById("unit-archive-filter")?.value || "active";
   const properties = state.properties.filter((property) => property.type !== "hoa");
   const property = properties.find((item) => item.id === selectedPropertyId) || properties[0];
   if (property) selectedPropertyId = property.id;
@@ -2521,7 +2522,8 @@ function renderUnits() {
     const queryMatch = !search || `${unit.resident} ${unit.occupation} ${householdSearch} ${contactSearch} B${unit.building} ${unit.unitNumber}`.toLowerCase().includes(search);
     const buildingMatch = buildingFilter === "all" || unit.building === Number(buildingFilter);
     const occupancyMatch = occupancyFilter === "all" || unit.status === occupancyFilter;
-    return queryMatch && buildingMatch && occupancyMatch;
+    const archiveMatch = archiveFilter === "all" || (archiveFilter === "archived" ? Boolean(unit.archivedAt) : !unit.archivedAt);
+    return queryMatch && buildingMatch && occupancyMatch && archiveMatch;
   });
   const pageSize = 30;
   const maxPage = Math.max(0, Math.ceil(filtered.length / pageSize) - 1);
@@ -2536,6 +2538,7 @@ function renderUnits() {
       <label class="search-field"><span>⌕</span><input id="unit-search" type="search" placeholder="Search resident, contact, or unit" value="${escapeHtml(search)}"></label>
       <select id="building-filter" aria-label="Filter by building"><option value="all">All buildings</option>${Array.from({ length: totalBuildings }, (_, index) => `<option value="${index + 1}" ${buildingFilter === String(index + 1) ? "selected" : ""}>Building ${String(index + 1).padStart(2, "0")}</option>`).join("")}</select>
       <select id="occupancy-filter" aria-label="Filter by occupancy"><option value="all">All occupancy</option><option value="Occupied" ${occupancyFilter === "Occupied" ? "selected" : ""}>Occupied</option><option value="Vacant" ${occupancyFilter === "Vacant" ? "selected" : ""}>Vacant</option></select>
+      <select id="unit-archive-filter" aria-label="Filter by unit status"><option value="active" ${archiveFilter === "active" ? "selected" : ""}>Active units</option><option value="archived" ${archiveFilter === "archived" ? "selected" : ""}>Archived units</option><option value="all" ${archiveFilter === "all" ? "selected" : ""}>All units</option></select>
     </div>
     <div class="table-wrap"><table><thead><tr><th>Unit</th><th>Resident / household</th><th>Pets</th><th>Monthly base rent</th><th>Status</th><th></th></tr></thead><tbody>${visible.map((unit) => {
       const members = unit.householdMembers || [];
@@ -2545,7 +2548,7 @@ function renderUnits() {
       const contactText = hasPermission("resident-data", "view")
         ? unit.contact?.phone || unit.contact?.email || "Contact details not added"
         : "Contact details restricted";
-      return `<tr><td><strong>${escapeHtml(unitLabel(unit.id))}</strong><small>Building ${String(unit.building).padStart(2, "0")}</small></td><td>${unit.resident ? `<strong>${escapeHtml(unit.resident)}</strong><small>${escapeHtml(contactText)}</small><small>${occupantCount} ${occupantCount === 1 ? "resident" : "residents"} · ${escapeHtml(unit.occupation || "Occupation not listed")}</small>${members.filter((member) => member.name).map((member) => `<small>${escapeHtml(member.name)}${member.occupation ? ` · ${escapeHtml(member.occupation)}` : ""}</small>`).join("")}` : `<span class="muted">No resident assigned</span>`}</td><td>${petCount ? `<strong>${petCount} ${petCount === 1 ? "pet" : "pets"}</strong><small>${escapeHtml([...(unit.pets?.types || []), ...members.flatMap((member) => member.pets?.types || [])].join(", ") || "Type not listed")}</small>` : `<span class="muted">${unit.resident ? "None listed" : "—"}</span>`}</td><td>${money(unitRent(unit))}${unit.recurringCharges?.length ? `<small>${unit.recurringCharges.length} recurring item${unit.recurringCharges.length === 1 ? "" : "s"}</small>` : ""}</td><td><span class="badge ${unit.status === "Occupied" ? "badge-green" : "badge-gray"}">${unit.status}</span></td><td>${canManageBulkRent() ? `<button class="table-action" data-action="set-unit-rent" data-unit-id="${unit.id}">Set rent</button>` : ""}<button class="table-action" data-action="tenant-form" data-unit-id="${unit.id}">${unit.resident ? "Edit household" : "Add tenant"}</button></td></tr>`;
+      return `<tr><td><strong>${escapeHtml(unitLabel(unit.id))}</strong><small>Building ${String(unit.building).padStart(2, "0")}</small></td><td>${unit.resident ? `<strong>${escapeHtml(unit.resident)}</strong><small>${escapeHtml(contactText)}</small><small>${occupantCount} ${occupantCount === 1 ? "resident" : "residents"} · ${escapeHtml(unit.occupation || "Occupation not listed")}</small>${members.filter((member) => member.name).map((member) => `<small>${escapeHtml(member.name)}${member.occupation ? ` · ${escapeHtml(member.occupation)}` : ""}</small>`).join("")}` : `<span class="muted">No resident assigned</span>`}</td><td>${petCount ? `<strong>${petCount} ${petCount === 1 ? "pet" : "pets"}</strong><small>${escapeHtml([...(unit.pets?.types || []), ...members.flatMap((member) => member.pets?.types || [])].join(", ") || "Type not listed")}</small>` : `<span class="muted">${unit.resident ? "None listed" : "—"}</span>`}</td><td>${money(unitRent(unit))}${unit.recurringCharges?.length ? `<small>${unit.recurringCharges.length} recurring item${unit.recurringCharges.length === 1 ? "" : "s"}</small>` : ""}</td><td><span class="badge ${unit.archivedAt ? "badge-gray" : unit.status === "Occupied" ? "badge-green" : "badge-gray"}">${unit.archivedAt ? "Archived" : unit.status}</span>${unit.archivedAt ? `<small>${escapeHtml(unit.archiveReason || "No reason recorded")}</small>` : ""}</td><td>${canManageBulkRent() && !unit.archivedAt ? `<button class="table-action" data-action="set-unit-rent" data-unit-id="${unit.id}">Set rent</button>` : ""}${!unit.archivedAt ? `<button class="table-action" data-action="tenant-form" data-unit-id="${unit.id}">${unit.resident ? "Edit household" : "Add tenant"}</button>` : ""}${canManageUnits ? `<button class="table-action" data-action="archive-unit" data-unit-id="${unit.id}">${unit.archivedAt ? "Restore" : "Archive"}</button>` : ""}</td></tr>`;
     }).join("") || `<tr><td colspan="6"><div class="empty-state">${propertyUnits.length ? "No units match these filters." : "No units have been added to this property yet. Add a unit or upload a CSV to get started."}</div></td></tr>`}</tbody></table></div>
     <div class="pagination"><span>Showing ${filtered.length ? unitPage * pageSize + 1 : 0}–${Math.min((unitPage + 1) * pageSize, filtered.length)} of ${filtered.length} units</span><div><button class="button button-outline button-small" data-action="units-prev" ${unitPage === 0 ? "disabled" : ""}>Previous</button><button class="button button-outline button-small" data-action="units-next" ${unitPage >= maxPage ? "disabled" : ""}>Next</button></div></div>
   </section>`;
@@ -3338,6 +3341,7 @@ document.addEventListener("click", (event) => {
     "tenant-form": unitId ? "tenants:edit" : "tenants:create",
     "move-out": "tenants:edit",
     "add-building": "units:manage",
+    "archive-unit": "units:manage",
     payment: "finance:create",
     "new-charge": "finance:create",
     "new-maintenance": "maintenance:create",
@@ -3402,6 +3406,41 @@ document.addEventListener("click", (event) => {
   if (action === "view-property") {
     selectedPropertyId = actionButton.dataset.propertyId;
     setPage("property-detail");
+    return;
+  }
+  if (action === "archive-unit") {
+    const targetUnitId = Number(actionButton.dataset.unitId);
+    const unit = state.units.find((item) => item.id === targetUnitId);
+    if (!unit) {
+      showToast("That unit could not be found.", true);
+      return;
+    }
+    if (unit.archivedAt) {
+      if (!window.confirm(`Restore ${unitLabel(unit.id)} to the active property directory? Its previous records will remain linked.`)) return;
+      persist({
+        ...state,
+        units: state.units.map((item) => item.id === unit.id
+          ? { ...item, archivedAt: "", archiveReason: "", restoredAt: new Date().toISOString() } : item)
+      }, `Restored unit ${unit.unitNumber}`);
+      return;
+    }
+    if (unit.status === "Occupied" || unit.resident) {
+      showToast("Move the resident out first. Archiving an occupied unit is blocked to protect the active lease record.", true);
+      return;
+    }
+    const reason = window.prompt("Why are you archiving this unit? For example: property sold, removed from rental inventory, duplicate/test record.");
+    if (reason === null) return;
+    const archiveReason = reason.trim().slice(0, 240);
+    if (!archiveReason) {
+      showToast("Please enter a reason before archiving this unit.", true);
+      return;
+    }
+    if (!window.confirm(`Archive ${unitLabel(unit.id)}? Its lease, payment, charge, and maintenance history will be retained.`)) return;
+    persist({
+      ...state,
+      units: state.units.map((item) => item.id === unit.id
+        ? { ...item, archivedAt: new Date().toISOString(), archiveReason, status: "Vacant" } : item)
+    }, `Archived unit ${unit.unitNumber}: ${archiveReason}`);
     return;
   }
   if (action === "archive-property") {
