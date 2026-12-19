@@ -84,7 +84,7 @@
     listMyRequests: async () => {
       if (!session?.user) throw new Error("Sign in to view your records requests.");
       const { data, error } = await client.from("property_archive_requests")
-        .select("id,property_id,property_name,status,submitted_at,decision_reason,fulfilled_at")
+        .select("id,property_id,property_name,status,submitted_at,fulfilled_at")
         .eq("requester_id", session.user.id).order("submitted_at", { ascending: false });
       if (error) throw error;
       return data || [];
