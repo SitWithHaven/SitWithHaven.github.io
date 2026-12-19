@@ -29,5 +29,7 @@ jobs:
           node-version: "20"
       - name: Check application syntax
         run: node --check app.js
-      - name: Run property model regression checks
-        run: node --test tests/property-model.test.mjs
+      - name: Check cloud integration syntax
+        run: node --check cloud.js
+      - name: Run regression checks
+        run: node --test tests/*.test.mjs
