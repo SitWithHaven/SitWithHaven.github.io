@@ -35,10 +35,10 @@ Deno.serve(async (request) => {
   const service = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data: staffAllowed, error: staffError } = await service.rpc("admin_is_company_staff", {
+  const { data: staffRole, error: staffError } = await service.rpc("admin_company_staff_role", {
     p_user_id: userData.user.id,
   });
-  if (staffError || staffAllowed !== true) return json({ error: "Company archive staff access required" }, 403);
+  if (staffError || !staffRole) return json({ error: "Company archive staff access required" }, 403);
 
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
@@ -60,21 +60,53 @@ Deno.serve(async (request) => {
       p_reason: String(body.reason || ""),
     }));
   } else if (action === "capture_archive") {
-    ({ data: result, error } = await service.rpc("admin_capture_property_financial_archive", {
-      p_workspace_id: String(body.workspace_id || ""),
-      p_property_id: String(body.property_id || ""),
-      p_lifecycle_status: String(body.lifecycle_status || ""),
-      p_lifecycle_date: body.lifecycle_date ? String(body.lifecycle_date) : null,
-      p_reason: String(body.reason || ""),
-      p_actor_id: actorId,
-    }));
+    if (!["records_admin", "finance_reviewer"].includes(staffRole)) {
+      return json({ error: "Your company staff role cannot capture financial archives" }, 403);
+    }
+    const requestId = String(body.request_id || "");
+    const { data: archiveRequest, error: requestError } = await service.from("property_archive_requests")
+      .select("id,status,workspace_id,property_id")
+      .eq("id", requestId).single();
+    if (requestError || !archiveRequest || archiveRequest.status !== "approved"
+      || archiveRequest.workspace_id !== String(body.workspace_id || "")
+      || archiveRequest.property_id !== String(body.property_id || "")) {
+      return json({ error: "An approved matching request is required before capturing this archive" }, 400);
+    }
+    const { data: existingArchive, error: findError } = await service.rpc("admin_find_property_financial_archive", {
+      p_workspace_id: archiveRequest.workspace_id,
+      p_property_id: archiveRequest.property_id,
+    });
+    if (findError) return json({ error: findError.message }, 400);
+    if (existingArchive) {
+      result = existingArchive;
+    } else {
+      ({ data: result, error } = await service.rpc("admin_capture_property_financial_archive", {
+        p_workspace_id: archiveRequest.workspace_id,
+        p_property_id: archiveRequest.property_id,
+        p_lifecycle_status: String(body.lifecycle_status || ""),
+        p_lifecycle_date: body.lifecycle_date ? String(body.lifecycle_date) : null,
+        p_reason: String(body.reason || ""),
+        p_actor_id: actorId,
+      }));
+    }
+    if (!error && result) {
+      const { error: attachError } = await service.from("property_archive_requests")
+        .update({ archive_id: result }).eq("id", requestId).eq("status", "approved");
+      if (attachError) error = attachError;
+    }
   } else if (action === "read_archive") {
+    if (!["records_admin", "finance_reviewer"].includes(staffRole)) {
+      return json({ error: "Your company staff role cannot retrieve financial archives" }, 403);
+    }
     ({ data: result, error } = await service.rpc("admin_read_property_financial_archive", {
       p_archive_id: String(body.archive_id || ""),
       p_actor_id: actorId,
       p_reason: String(body.reason || ""),
     }));
   } else if (action === "release_request") {
+    if (!["records_admin", "finance_reviewer"].includes(staffRole)) {
+      return json({ error: "Your company staff role cannot release financial records" }, 403);
+    }
     ({ data: result, error } = await service.rpc("admin_release_property_archive_request", {
       p_request_id: String(body.request_id || ""),
       p_archive_id: String(body.archive_id || ""),
