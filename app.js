@@ -3981,7 +3981,9 @@ document.addEventListener("submit", (event) => {
       email,
       roles,
       department,
-      propertyIds: [String(data.get("propertyScope") || "disiplina-village")],
+      propertyIds: String(data.get("propertyScope") || state.properties[0]?.id || "")
+        ? [String(data.get("propertyScope") || state.properties[0]?.id || "")]
+        : [],
       status: String(data.get("status") || "Active"),
       createdAt: existing?.createdAt || localDateString()
     };
