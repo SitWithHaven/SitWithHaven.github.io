@@ -28,3 +28,17 @@ test("the versioned model can store optional structures and floors", () => {
   assert.match(app, /parsed\.structures = Array\.isArray\(parsed\.structures\)/);
   assert.match(app, /floors: Array\.isArray\(structure\.floors\)/);
 });
+
+test("unit retirement is reversible and retains linked history", () => {
+  assert.match(app, /"archive-unit": "units:manage"/);
+  assert.match(app, /archivedAt: new Date\(\)\.toISOString\(\), archiveReason/);
+  assert.match(app, /archivedAt: "", archiveReason: "", restoredAt/);
+  assert.match(app, /lease, payment, charge, and maintenance history will be retained/);
+  assert.match(app, /if \(unit\.status === "Occupied" \|\| unit\.resident\)/);
+});
+
+test("the unit directory can filter active and archived records", () => {
+  assert.match(app, /id="unit-archive-filter"/);
+  assert.match(app, /archiveFilter === "archived" \? Boolean\(unit\.archivedAt\) : !unit\.archivedAt/);
+  assert.match(app, /data-action="archive-unit"/);
+});
