@@ -108,11 +108,11 @@ begin
       snapshot_data := old.data;
       snapshot_property := old_property;
       lifecycle_reason := 'Property removed from the active workspace; preserved from the previous saved version.';
-    elsif old_status = 'Active' and new_status = 'Sold' then
+    elsif old_status not in ('Sold','Archived') and new_status = 'Sold' then
       lifecycle_status := 'sold';
       lifecycle_reason := coalesce(new_property->'profile'->>'lifecycleReason','Property marked sold.');
       lifecycle_date := nullif(new_property->'profile'->>'soldAt','')::date;
-    elsif old_status = 'Active' and new_status in ('Archived','Inactive') then
+    elsif old_status not in ('Sold','Archived') and new_status in ('Archived','Inactive') then
       lifecycle_status := 'archived';
       lifecycle_reason := coalesce(new_property->'profile'->>'lifecycleReason', new_property->'profile'->>'archiveReason','Property archived.');
       lifecycle_date := nullif(new_property->'profile'->>'retiredAt','')::date;
