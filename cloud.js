@@ -20,9 +20,10 @@
     && !/^YOUR_/.test(cfg.url) && !/^YOUR_/.test(cfg.anonKey));
 
   window.havenCompanyArchiveAccess = false;
-  window.havenArchiveApiEnabled = configured;
+  window.havenArchiveApiEnabled = false;
   window.havenArchiveApi = {
     submitRequest: async () => { throw new Error("Historical record requests require a configured signed-in account and the Haven archive database migrations."); },
+    checkRequestService: async () => false,
     listCompanyRequests: async () => { throw new Error("The company archive service is not configured."); }
   };
 
@@ -56,6 +57,11 @@
   let conflict = false;
 
   window.havenArchiveApi = {
+    checkRequestService: async () => {
+      if (!session?.user || !workspaceId) return false;
+      const { error } = await client.from("property_archive_requests").select("id").limit(0);
+      return !error;
+    },
     submitRequest: async (request) => {
       if (!session?.user || !workspaceId) throw new Error("Sign in to the property workspace before submitting a records request.");
       const payload = {
@@ -347,8 +353,12 @@
       decorateShell();
       if (statusText) setStatus(statusText, statusKind);
       if (dirty) scheduleFlush(300);
-      window.havenArchiveApi.checkCompanyAccess().then((allowed) => {
-        window.havenCompanyArchiveAccess = allowed;
+      Promise.all([
+        window.havenArchiveApi.checkRequestService(),
+        window.havenArchiveApi.checkCompanyAccess()
+      ]).then(([requestReady, companyAllowed]) => {
+        window.havenArchiveApiEnabled = requestReady;
+        window.havenCompanyArchiveAccess = companyAllowed;
         window.dispatchEvent(new Event("haven-archive-access"));
       });
     });
