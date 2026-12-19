@@ -20,12 +20,12 @@ create table if not exists public.workspace_members (
 
 -- The creator of a workspace becomes its owner automatically.
 create or replace function public.add_workspace_owner()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = '' as $
 begin
   insert into public.workspace_members (workspace_id, user_id, member_role)
   values (new.id, new.owner_id, 'owner');
   return new;
-end $$;
+end $;
 
 drop trigger if exists workspaces_add_owner on public.workspaces;
 create trigger workspaces_add_owner after insert on public.workspaces
@@ -36,12 +36,12 @@ alter table public.workspace_members enable row level security;
 
 -- Helper that avoids recursive policies.
 create or replace function public.is_member(ws uuid, roles text[] default array['owner','editor','viewer'])
-returns boolean language sql stable security definer set search_path = public as $$
+returns boolean language sql stable security definer set search_path = '' as $
   select exists (
     select 1 from public.workspace_members
-    where workspace_id = ws and user_id = auth.uid() and member_role = any(roles)
+    where workspace_id = ws and user_id = (select auth.uid()) and member_role = any(roles)
   );
-$$;
+$;
 
 drop policy if exists "members read workspace" on public.workspaces;
 create policy "members read workspace" on public.workspaces
