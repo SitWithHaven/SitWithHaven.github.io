@@ -67,6 +67,9 @@
     </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="launch-config.js" defer></script>
-    <script src="app.js" defer></script>
+    <script src="vendor/supabase-js-2.120.0.umd.js" defer></script>
+    <script src="supabase-config.js" defer></script>
+    <!-- cloud.js shows the login screen, then loads app.js itself -->
+    <script src="cloud.js" defer></script>
   </body>
 </html>

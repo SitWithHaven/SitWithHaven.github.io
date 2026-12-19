@@ -26,7 +26,22 @@ This project is intended for demonstration and prototyping purposes only and is 
 
 ## Launch readiness
 
-**Demo prototype only — not ready for actual resident, owner, or payment data.** Records live in browser `localStorage`, with no authenticated accounts, secure server, shared database, backups, tenant isolation, or server-enforced permissions. Demo-role controls are client-side previews and are not security controls. Payment processing, email/SMS delivery, and production monitoring are not configured. Do not publish this demo for real operations or enter personal or financial information. A production launch requires a secured backend, identity and access controls, property-scoped server authorization, encrypted backups and recovery, privacy/security review, and configured hosting, domain, and operational services.
+**Not yet ready for actual resident, owner, or payment data.** Without Supabase configured, records live only in browser `localStorage`. With Supabase configured there are logins and cloud storage, but still no server-enforced role permissions, privacy review, or tested backup/recovery plan. Demo-role controls are client-side previews and are not security controls. Payment processing, email/SMS delivery, and production monitoring are not configured. Do not publish this demo for real operations or enter personal or financial information. A production launch requires a secured backend, identity and access controls, property-scoped server authorization, encrypted backups and recovery, privacy/security review, and configured hosting, domain, and operational services.
+
+## Cloud accounts (Supabase)
+
+The app can now run with real logins and cloud saving. Until you add your Supabase keys it stays in local-only demo mode.
+
+1. Create a free project at supabase.com.
+2. Open **SQL Editor**, paste all of `supabase/schema.sql`, and run it.
+3. In **Project Settings → API**, copy the Project URL and the `anon` public key into `supabase-config.js`. Never use the `service_role` key.
+4. In **Authentication → URL Configuration**, add your site address (for example `https://sitwithhaven.github.io/`) as the Site URL and as an allowed redirect.
+5. Commit and push. Open the site, choose **Create account**, confirm the email, and sign in.
+6. After your own account exists, turn off new-user signups in Supabase's Auth settings so strangers can't register.
+
+What this gives you: login, one private cloud workspace per account (protected by Row Level Security), automatic cloud saving with offline retry, a conflict check between devices, and local data wiped on sign-out.
+
+What it does **not** give you yet: the app's roles and permissions are still enforced in the browser, and the whole workspace is stored as one JSON document. Anyone you add to a workspace can read and write all of it. Do not describe this as multi-tenant or role-secure until roles are enforced on the server (normalized tables with per-role policies). Adding staff is done by SQL for now (see the end of `schema.sql`).
 
 ## Run locally
 
