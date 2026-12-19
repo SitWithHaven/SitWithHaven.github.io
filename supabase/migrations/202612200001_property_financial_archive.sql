@@ -5,6 +5,22 @@
 
 create schema if not exists private;
 
+-- Harden the existing membership helper before using it in archive-request RLS.
+create or replace function public.is_member(ws uuid, roles text[] default array['owner','editor','viewer'])
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.workspace_members
+    where workspace_id = ws
+      and user_id = (select auth.uid())
+      and member_role = any(roles)
+  );
+$;
+
 create table if not exists private.company_staff (
   user_id uuid primary key references auth.users(id) on delete restrict,
   staff_role text not null check (staff_role in ('records_admin','finance_reviewer','compliance_reviewer')),
