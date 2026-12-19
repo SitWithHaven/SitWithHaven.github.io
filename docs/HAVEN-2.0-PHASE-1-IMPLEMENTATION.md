@@ -22,6 +22,17 @@
 
 The application source was syntax-parsed and the five equivalent source-contract checks passed during implementation. A GitHub Actions run had not yet appeared when this note was written, so the committed workflow result remains pending.
 
+
+## Unit retirement and restoration
+
+- Added a reversible **Archive / Restore** action to the unit directory for users with `units:manage`.
+- Archiving requires a reason and confirmation, records an archive timestamp/reason, and writes an audit-log entry.
+- Occupied units cannot be archived until the resident has been moved out, protecting active occupancy/lease workflow.
+- Archived units are hidden from the default active-unit view; the directory has filters for active, archived, or all units.
+- Restore returns the existing unit record to the active directory.
+- This is intentionally a soft archive, not permanent deletion. The unit record and linked charges, payments, maintenance, and lease history are retained; no financial history is cascaded or erased.
+- Property profiles already support reversible Archive / Restore through their existing status field. The new unit action follows the same non-destructive principle.
+
 ## Not yet complete
 
 This is a first Phase 1 increment, not the full flexible-property release. The optional structures/floors collection is normalized and versioned, but the UI does not yet provide full structure/floor management. Custom property categories, a complete property-type-specific hierarchy editor, and end-to-end browser tests remain open work.
