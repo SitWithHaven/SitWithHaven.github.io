@@ -19,6 +19,12 @@
   const configured = Boolean(window.supabase && cfg.url && cfg.anonKey
     && !/^YOUR_/.test(cfg.url) && !/^YOUR_/.test(cfg.anonKey));
 
+  window.havenCompanyArchiveAccess = false;
+  window.havenArchiveApi = {
+    submitRequest: async () => { throw new Error("Historical record requests require a configured signed-in account and the Haven archive database migrations."); },
+    listCompanyRequests: async () => { throw new Error("The company archive service is not configured."); }
+  };
+
   function startApp(onLoaded) {
     const script = document.createElement("script");
     script.src = "app.js";
@@ -47,6 +53,77 @@
   let timer = null;
   let statusEl = null;
   let conflict = false;
+
+  window.havenArchiveApi = {
+    submitRequest: async (request) => {
+      if (!session?.user || !workspaceId) throw new Error("Sign in to the property workspace before submitting a records request.");
+      const payload = {
+        workspace_id: workspaceId,
+        property_id: String(request.propertyId || ""),
+        property_name: String(request.propertyName || ""),
+        requester_id: session.user.id,
+        requester_email: String(session.user.email || ""),
+        requested_record_types: Array.isArray(request.recordTypes) && request.recordTypes.length ? request.recordTypes : ["financial_summary"],
+        date_from: request.dateFrom || null,
+        date_to: request.dateTo || null,
+        purpose: String(request.purpose || "").trim(),
+        preferred_delivery: request.preferredDelivery || "secure_portal"
+      };
+      const { data, error } = await client.from("property_archive_requests")
+        .insert(payload).select("id,status,submitted_at").single();
+      if (error) throw error;
+      return data;
+    },
+    listMyRequests: async () => {
+      if (!session?.user) throw new Error("Sign in to view your records requests.");
+      const { data, error } = await client.from("property_archive_requests")
+        .select("id,property_id,property_name,status,submitted_at,decision_reason,fulfilled_at")
+        .eq("requester_id", session.user.id).order("submitted_at", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    checkCompanyAccess: async () => {
+      const { data, error } = await client.functions.invoke("property-archive-admin", { body: { action: "list_requests", status: "submitted" } });
+      if (error || data?.error) return false;
+      return true;
+    },
+    listCompanyRequests: async () => {
+      const { data, error } = await client.functions.invoke("property-archive-admin", { body: { action: "list_requests" } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data?.data || [];
+    },
+    decideRequest: async (requestId, status, reason) => {
+      const { data, error } = await client.functions.invoke("property-archive-admin", { body: { action: "decide_request", request_id: requestId, status, reason } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data?.data;
+    },
+    captureArchive: async ({ workspaceId: targetWorkspaceId, propertyId, lifecycleStatus, lifecycleDate, reason }) => {
+      const { data, error } = await client.functions.invoke("property-archive-admin", { body: {
+        action: "capture_archive", workspace_id: targetWorkspaceId, property_id: propertyId,
+        lifecycle_status: lifecycleStatus, lifecycle_date: lifecycleDate || null, reason
+      } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data?.data;
+    },
+    readArchive: async (archiveId, reason) => {
+      const { data, error } = await client.functions.invoke("property-archive-admin", { body: { action: "read_archive", archive_id: archiveId, reason } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data?.data;
+    },
+    fulfillRequest: async (requestId, archiveId, releasedRecordTypes, reason) => {
+      const { data, error } = await client.functions.invoke("property-archive-admin", { body: {
+        action: "release_request", request_id: requestId, archive_id: archiveId,
+        released_record_types: releasedRecordTypes, delivery_method: "secure_company_process", reason
+      } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data?.data;
+    }
+  };
 
   /* ---------- small helpers ---------- */
   const el = (tag, attrs = {}, children = []) => {
@@ -269,6 +346,10 @@
       decorateShell();
       if (statusText) setStatus(statusText, statusKind);
       if (dirty) scheduleFlush(300);
+      window.havenArchiveApi.checkCompanyAccess().then((allowed) => {
+        window.havenCompanyArchiveAccess = allowed;
+        window.dispatchEvent(new Event("haven-archive-access"));
+      });
     });
   }
 
