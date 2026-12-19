@@ -2,10 +2,9 @@
 
 const STORAGE_KEY = "sit-with-haven-v1";
 const LEGACY_STORAGE_KEY = "harborstone-property-desk-v1";
-const UNITS_PER_BUILDING = 36;
-const INITIAL_BUILDINGS = 22;
-const MAX_BUILDINGS = 150;
-const UNIT_COUNT = INITIAL_BUILDINGS * UNITS_PER_BUILDING;
+const LEGACY_DEMO_UNITS_PER_BUILDING = 36;
+const LEGACY_DEMO_UNIT_COUNT = 22 * LEGACY_DEMO_UNITS_PER_BUILDING;
+const PROPERTY_MODEL_VERSION = 2;
 const SAMPLE_DATA_ENABLED = window.SIT_WITH_HAVEN_CONFIG?.sampleData !== false;
 const RBAC_SCHEMA_VERSION = 3;
 const app = document.getElementById("app");
@@ -53,7 +52,7 @@ let selectedReport = "executive";
 let toastTimer;
 let usersTab = "users";
 let dashboardView = "association";
-let selectedPropertyId = "disiplina-village";
+let selectedPropertyId = "";
 let selectedReports = new Set();
 let mySettingsCategory = "profile";
 let propertyPortfolioView = "grid";
@@ -376,16 +375,16 @@ function defaultAccessControl() {
     roleSchemaVersion: RBAC_SCHEMA_VERSION,
     roles,
     users: [{
-      id: "USER-0001",
-      name: "Alex Morgan",
-      email: "alex@example.com",
+      id: SAMPLE_DATA_ENABLED ? "USER-0001" : "LOCAL-ADMIN",
+      name: SAMPLE_DATA_ENABLED ? "Alex Morgan" : "Workspace administrator",
+      email: SAMPLE_DATA_ENABLED ? "alex@example.com" : "",
       roles: ["property-manager"],
       department: "Property Management",
-      propertyIds: ["disiplina-village"],
+      propertyIds: SAMPLE_DATA_ENABLED ? ["disiplina-village"] : [],
       status: "Active",
       createdAt: localDateString()
     }],
-    demoUserId: "USER-0001",
+    demoUserId: SAMPLE_DATA_ENABLED ? "USER-0001" : "LOCAL-ADMIN",
     demoRoleId: "assigned-user",
     auditLog: []
   };
@@ -648,9 +647,9 @@ function makeSeedState() {
   const payments = [];
   const today = localDateString();
 
-  for (let id = 1; SAMPLE_DATA_ENABLED && id <= UNIT_COUNT; id += 1) {
-    const building = Math.ceil(id / 36);
-    const unitNumber = unitNumberForIndex((id - 1) % UNITS_PER_BUILDING);
+  for (let id = 1; SAMPLE_DATA_ENABLED && id <= LEGACY_DEMO_UNIT_COUNT; id += 1) {
+    const building = Math.ceil(id / LEGACY_DEMO_UNITS_PER_BUILDING);
+    const unitNumber = unitNumberForIndex((id - 1) % LEGACY_DEMO_UNITS_PER_BUILDING);
     const occupied = id <= 744;
     const resident = occupied ? `Resident ${String(id).padStart(3, "0")}` : "";
     units.push({
@@ -694,7 +693,8 @@ function makeSeedState() {
   }
 
   return {
-    properties: [{
+    modelVersion: PROPERTY_MODEL_VERSION,
+    properties: SAMPLE_DATA_ENABLED ? [{
       id: "disiplina-village",
       name: "Disiplina Village Valenzuela City",
       type: "mfr",
@@ -703,7 +703,8 @@ function makeSeedState() {
       groupId: "",
       profile: {},
       createdAt: today
-    }],
+    }] : [],
+    structures: [],
     propertyGroups: [],
     generalSettings: {},
     userSettings: {},
@@ -780,8 +781,10 @@ function loadState() {
     parsed.associationRecords[key] = Array.isArray(parsed.associationRecords[key]) ? parsed.associationRecords[key] : [];
   });
   parsed.calendarEvents = Array.isArray(parsed.calendarEvents) ? parsed.calendarEvents : [];
-  parsed.properties = Array.isArray(parsed.properties) && parsed.properties.length
-    ? parsed.properties.map((property, index) => ({
+  const savedProperties = Array.isArray(parsed.properties) ? parsed.properties : [];
+  const legacyPropertyNeeded = savedProperties.length === 0 && parsed.units.length > 0;
+  parsed.properties = savedProperties.length
+    ? savedProperties.map((property, index) => ({
       id: String(property.id || `PROPERTY-${index + 1}`),
       name: String(property.name || "Untitled property"),
       type: PROPERTY_TYPES.some(([id]) => id === property.type) ? property.type : "mfr",
@@ -801,7 +804,28 @@ function loadState() {
       })) : [],
       createdAt: property.createdAt || localDateString()
     }))
-    : makeSeedState().properties;
+    : legacyPropertyNeeded ? [{
+      id: "disiplina-village",
+      name: "Recovered legacy property",
+      type: "mfr",
+      address: "",
+      paymentMethods: [],
+      groupId: "",
+      profile: {},
+      createdAt: localDateString()
+    }] : [];
+  parsed.modelVersion = PROPERTY_MODEL_VERSION;
+  parsed.structures = Array.isArray(parsed.structures) ? parsed.structures.map((structure, index) => ({
+    id: String(structure.id || `STRUCTURE-${index + 1}`),
+    propertyId: String(structure.propertyId || ""),
+    name: String(structure.name || `Structure ${index + 1}`),
+    type: String(structure.type || "building"),
+    floors: Array.isArray(structure.floors) ? structure.floors.map((floor, floorIndex) => ({
+      id: String(floor.id || `FLOOR-${index + 1}-${floorIndex + 1}`),
+      name: String(floor.name || `Floor ${floorIndex + 1}`),
+      sortOrder: Number(floor.sortOrder) || floorIndex + 1
+    })) : []
+  })) : [];
   parsed.propertyGroups = Array.isArray(parsed.propertyGroups) ? parsed.propertyGroups.map((group, index) => ({
     id: String(group.id || `GROUP-${index + 1}`),
     name: String(group.name || "Untitled group"),
@@ -904,8 +928,8 @@ function loadState() {
     return {
       ...unit,
       propertyId: String(unit.propertyId || "disiplina-village"),
-      building: Math.max(1, Number(unit.building) || Math.ceil(Number(unit.id) / UNITS_PER_BUILDING)),
-      unitNumber: String(unit.unitNumber || unitNumberForIndex((unit.id - 1) % UNITS_PER_BUILDING)),
+      building: Math.max(1, Number(unit.building) || Math.ceil(Number(unit.id) / LEGACY_DEMO_UNITS_PER_BUILDING)),
+      unitNumber: String(unit.unitNumber || unitNumberForIndex((unit.id - 1) % LEGACY_DEMO_UNITS_PER_BUILDING)),
       contact: {
         address: unit.contact?.address || "",
         phone: unit.contact?.phone || "",
@@ -942,6 +966,8 @@ function loadState() {
 }
 
 let state = loadState();
+selectedPropertyId = state.properties.some((property) => property.id === selectedPropertyId)
+  ? selectedPropertyId : (state.properties[0]?.id || "");
 
 function persist(nextState, action = `Updated ${pageTitles[currentPage] || "application"} data`) {
   const activeRoles = currentDemoRoles();
@@ -1121,7 +1147,7 @@ function render() {
   document.querySelectorAll(".property-name").forEach((element) => { element.textContent = activeProperty?.name || "Sit with Haven"; });
   document.querySelectorAll(".property-count").forEach((element) => {
     element.textContent = activeProperty?.id === "disiplina-village"
-      ? `${buildingTotal} buildings · ${state.units.length} units · capacity ${MAX_BUILDINGS}`
+      ? `${buildingTotal} buildings · ${state.units.length} units`
       : `${activeProperty?.profile?.numberOfUnits ? `${activeProperty.profile.numberOfUnits} profiled units` : "No operating units"} · data not linked`;
   });
   document.querySelectorAll(".nav-link").forEach((button) => {
@@ -2501,9 +2527,8 @@ function renderUnits() {
   const visible = filtered.slice(unitPage * pageSize, (unitPage + 1) * pageSize);
 
   const totalBuildings = buildingCount(propertyUnits);
-  const remainingBuildings = MAX_BUILDINGS - totalBuildings;
   const canManageUnits = hasPermission("units", "manage");
-  return `<section class="page-heading"><div><p class="eyebrow">PROPERTY DIRECTORY · ${escapeHtml(propertyTypeName(property?.type || "mfr"))}</p><h1>Units &amp; residents</h1><p class="subheading">${escapeHtml(property?.name || "Select a property")} · ${propertyUnits.length} units across ${totalBuildings} buildings.</p></div><div class="heading-actions">${properties.length > 1 ? `<label class="portal-switcher"><span>Property</span><select id="units-property-select">${properties.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === property?.id ? "selected" : ""}>${escapeHtml(item.name)} · ${escapeHtml(propertyTypeName(item.type))}</option>`).join("")}</select></label>` : ""}<button class="button button-outline" data-action="export">Export CSV</button>${canManageBulkRent() ? `<button class="button button-outline" data-action="bulk-rent-edit">Bulk rent update</button>` : ""}${canManageUnits ? `<button class="button button-outline" data-action="new-unit" data-property-id="${escapeHtml(property?.id || "")}" ${!property ? "disabled" : ""}>＋ Add unit</button><button class="button button-outline" data-action="import-units" data-property-id="${escapeHtml(property?.id || "")}" ${!property ? "disabled" : ""}>Upload units</button>${property?.type === "mfr" || (property?.type === "building" && propertyUnits.length === 0) ? `<button class="button button-outline" data-action="add-building" ${remainingBuildings === 0 ? "disabled" : ""}>＋ ${property?.type === "building" ? "Add 36 units" : `Add building (${remainingBuildings} left)`}</button>` : ""}` : ""}<button class="button button-primary" data-action="tenant-form">＋ Add tenant</button></div></section>
+  return `<section class="page-heading"><div><p class="eyebrow">PROPERTY DIRECTORY · ${escapeHtml(propertyTypeName(property?.type || "mfr"))}</p><h1>Units &amp; residents</h1><p class="subheading">${escapeHtml(property?.name || "Select a property")} · ${propertyUnits.length} units across ${totalBuildings} buildings.</p></div><div class="heading-actions">${properties.length > 1 ? `<label class="portal-switcher"><span>Property</span><select id="units-property-select">${properties.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === property?.id ? "selected" : ""}>${escapeHtml(item.name)} · ${escapeHtml(propertyTypeName(item.type))}</option>`).join("")}</select></label>` : ""}<button class="button button-outline" data-action="export">Export CSV</button>${canManageBulkRent() ? `<button class="button button-outline" data-action="bulk-rent-edit">Bulk rent update</button>` : ""}${canManageUnits ? `<button class="button button-outline" data-action="new-unit" data-property-id="${escapeHtml(property?.id || "")}" ${!property ? "disabled" : ""}>＋ Add unit</button><button class="button button-outline" data-action="import-units" data-property-id="${escapeHtml(property?.id || "")}" ${!property ? "disabled" : ""}>Upload units</button>${property?.type === "mfr" || (property?.type === "building" && propertyUnits.length === 0) ? `<button class="button button-outline" data-action="add-building">＋ ${property?.type === "building" ? "Add 36 starter units" : "Add building (36 starter units)"}</button>` : ""}` : ""}<button class="button button-primary" data-action="tenant-form">＋ Add tenant</button></div></section>
   <section class="panel directory-panel">
     <div class="filter-row">
       <label class="search-field"><span>⌕</span><input id="unit-search" type="search" placeholder="Search resident, contact, or unit" value="${escapeHtml(search)}"></label>
@@ -2537,7 +2562,7 @@ function unitForm(propertyId) {
     <div class="modal-header"><div><p class="eyebrow">${escapeHtml(property.name)} · ${escapeHtml(propertyTypeName(property.type))}</p><h2>Add a unit</h2><p class="form-hint">This unit will be saved only under this property.</p></div><button type="button" class="icon-button" data-action="close-modal" aria-label="Close">×</button></div>
     <input type="hidden" name="propertyId" value="${escapeHtml(property.id)}">
     <div class="form-grid">
-      <label class="form-field">Building / structure number<input name="building" type="number" min="1" max="${MAX_BUILDINGS}" step="1" value="${defaultBuilding}" required></label>
+      <label class="form-field">Building / structure number<input name="building" type="number" min="1" step="1" value="${defaultBuilding}" required></label>
       <label class="form-field">Unit number / name<input name="unitNumber" maxlength="80" required placeholder="${property.type === "sfr" ? "e.g. Main House" : "e.g. 101"}"></label>
       <label class="form-field">Monthly base rent (PHP)<input name="monthlyRent" type="number" min="0" step="0.01" value="0" required></label>
     </div>
@@ -2627,16 +2652,13 @@ function importedUnitRecords(propertyId, csvText) {
     const rent = rentText ? Number(rentText) : 0;
     const status = statusIndex < 0 ? "Vacant" : String(row[statusIndex] || "Vacant").trim();
     const key = `${building}|${unitNumber.toLowerCase()}`;
-    if (!Number.isInteger(building) || building < 1 || building > MAX_BUILDINGS || !unitNumber
+    if (!Number.isInteger(building) || building < 1 || !unitNumber
       || unitNumber.length > 80 || !Number.isFinite(rent) || rent < 0
       || (status && status.toLowerCase() !== "vacant")) {
       throw new Error(`Check building, unitNumber, rent, and vacant status on CSV row ${line}.`);
     }
     if (existing.has(key)) throw new Error(`Building ${building}, unit ${unitNumber} already exists in ${property.name} (CSV row ${line}).`);
     const buildingUnitCount = (buildingCounts.get(building) || 0) + 1;
-    if (buildingUnitCount > UNITS_PER_BUILDING) {
-      throw new Error(`Building ${building} in ${property.name} would exceed ${UNITS_PER_BUILDING} units (CSV row ${line}).`);
-    }
     buildingCounts.set(building, buildingUnitCount);
     existing.add(key);
     additions.push({
@@ -2670,12 +2692,8 @@ function addBuilding() {
     return;
   }
   const nextBuilding = buildingCount(propertyUnits) + 1;
-  if (nextBuilding > MAX_BUILDINGS) {
-    showToast(`${property.name} has reached its ${MAX_BUILDINGS}-building capacity.`, true);
-    return;
-  }
   const firstUnitId = nextUnitRecordId();
-  const newUnits = Array.from({ length: UNITS_PER_BUILDING }, (_, index) => {
+  const newUnits = Array.from({ length: 36 }, (_, index) => {
     return {
       id: firstUnitId + index,
       propertyId: property.id,
@@ -3907,11 +3925,10 @@ document.addEventListener("submit", (event) => {
     const propertyUnits = property ? unitsForProperty(property.id) : [];
     const exists = propertyUnits.some((unit) =>
       Number(unit.building) === building && String(unit.unitNumber).toLowerCase() === unitNumber.toLowerCase());
-    const buildingFull = propertyUnits.filter((unit) => Number(unit.building) === building).length >= UNITS_PER_BUILDING;
-    if (!property || !Number.isInteger(building) || building < 1 || building > MAX_BUILDINGS
-      || !unitNumber || unitNumber.length > 80 || !Number.isFinite(rent) || rent < 0 || exists || buildingFull) {
+    if (!property || !Number.isInteger(building) || building < 1
+      || !unitNumber || unitNumber.length > 80 || !Number.isFinite(rent) || rent < 0 || exists) {
       showToast(exists ? "That building and unit number already exist in this property."
-        : buildingFull ? `A building can have up to ${UNITS_PER_BUILDING} units.` : "Enter a valid building, unique unit number, and non-negative rent.", true);
+        : "Enter a valid building, unique unit number, and non-negative rent.", true);
       return;
     }
     const unit = {
