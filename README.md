@@ -43,6 +43,52 @@ What this gives you: login, one private cloud workspace per account (protected b
 
 What it does **not** give you yet: the app's roles and permissions are still enforced in the browser, and the whole workspace is stored as one JSON document. Anyone you add to a workspace can read and write all of it. Do not describe this as multi-tenant or role-secure until roles are enforced on the server (normalized tables with per-role policies). Adding staff is done by SQL for now (see the end of `schema.sql`).
 
+## Retained property financial archive (Haven 2.0)
+
+Property lifecycle changes are non-destructive. Marking a property **Sold**, **Archived**, or **Inactive**, or removing it from the active workspace property list, is designed to preserve its prior property, unit, charge, payment, maintenance, violation, and tenant-history records. Active portfolio totals exclude sold and archived properties, while historical records remain available to authorized company staff through the separate archive service.
+
+Clients can submit a request for historical property records from the property portfolio once the archive database migration is installed. The request records the property, requested record types, date range, purpose, and preferred delivery method. Submitting a request does not reveal the company's internal archive.
+
+Company archive access is separate from workspace roles. The internal review console is shown only after the server verifies the signed-in account against `private.company_staff`. Archive snapshots and access audit records are stored in the non-exposed `private` schema. Browser-side demo roles do not grant archive access.
+
+### Enable the archive backend
+
+For an existing Supabase project, apply the following SQL files in order in the Supabase SQL Editor, after the original `supabase/schema.sql` has been installed:
+
+1. `supabase/migrations/202612200001_property_financial_archive.sql`
+2. `supabase/migrations/202612200002_property_archive_service_functions.sql`
+3. `supabase/migrations/202612200003_auto_capture_property_archive.sql`
+4. `supabase/migrations/202612200004_archive_workflow_hardening.sql`
+
+Deploy the trusted Edge Function from the repository root using the Supabase CLI:
+
+```sh
+supabase functions deploy property-archive-admin
+```
+
+The function uses the Supabase server environment and must never have its service-role key copied into `app.js`, `cloud.js`, or any other browser-delivered file.
+
+After the staff member has an account in Supabase Auth, a database administrator must explicitly add the person's Auth user UUID to the company staff allowlist. For example:
+
+```sql
+insert into private.company_staff (user_id, staff_role, created_by)
+values ('AUTH-USER-UUID', 'records_admin', 'ADMIN-AUTH-USER-UUID')
+on conflict (user_id) do update
+set staff_role = excluded.staff_role, active = true;
+```
+
+Supported staff roles are `records_admin`, `finance_reviewer`, and `compliance_reviewer`. Financial archive capture, retrieval, and release are restricted to `records_admin` and `finance_reviewer`; the Edge Function independently verifies the authenticated user and active company staff membership.
+
+### Archive behavior and limitations
+
+- A database trigger automatically snapshots a property's saved financial history when its lifecycle changes to Sold or Archived/Inactive, or when the property is removed from the active property list.
+- The internal snapshot includes the property record, linked units, charges, payments, maintenance, violations, and matching tenant-history entries from the workspace JSON document.
+- Snapshots and archive audit events are append-only. A correction should create a new auditable event or snapshot; it must not overwrite the prior archive.
+- The client can submit and view only their own archive requests. Clients cannot approve requests, read internal snapshots, or access internal audit records.
+- Company staff review, approve/deny, retrieve snapshots with a required reason, and record the scope and delivery method when a request is fulfilled.
+- The current workspace still stores operating data as a single JSON document. This archive is an additive preservation layer, not a completed normalized accounting ledger. A production rollout still requires database execution of the migrations, Edge Function deployment, company staff enrollment, RLS tests against a real Supabase project, backup/restore validation, and privacy/legal retention review.
+- Do not treat a browser-only local demo as a secure company archive. If Supabase is not configured or the archive migrations are missing, the archive request controls remain unavailable.
+
 ## Run locally
 
 Open `index.html` in a modern browser. To test installable-app features, serve this folder from a local web server (for example, `python -m http.server 8000`) and open `http://localhost:8000`.
